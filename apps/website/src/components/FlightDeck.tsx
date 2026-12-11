@@ -1,3 +1,4 @@
+import { useEngine } from "./Score.tsx";
 import { useEffect, useState } from "react";
 import type { DriveView } from "../drive.ts";
 import type { FlightControls, PilotMode, ViewMode } from "../three/planet.ts";
@@ -35,7 +36,7 @@ export function FlightDeck({
       )}
       {surface && view !== "walk" && (
         <>
-          <Instruments flight={flight} />
+          <Instruments flight={flight} cloud={cloud} inside={view === "cockpit"} />
           <Button variant="ghost" title="Exit vehicle (V)" onClick={() => flight.view("walk")}>
             {cloud ? "Exit" : "Walk"}
           </Button>
@@ -78,12 +79,25 @@ export function FlightDeck({
   );
 }
 
-function Instruments({ flight }: { flight: FlightControls }) {
+function Instruments({
+  flight,
+  cloud,
+  inside,
+}: {
+  flight: FlightControls;
+  cloud: boolean;
+  inside: boolean;
+}) {
+  const engine = useEngine();
+  useEffect(() => () => engine?.(null, cloud, inside), [engine, cloud, inside]);
   const [reading, setReading] = useState(flight.readout);
   useEffect(() => {
     const timer = window.setInterval(() => setReading(flight.readout()), 120);
     return () => window.clearInterval(timer);
   }, [flight]);
+  useEffect(() => {
+    engine?.(reading.speed, cloud, inside);
+  }, [engine, reading.speed, cloud, inside]);
   const bearing = ((Math.round((reading.heading * 180) / Math.PI) % 360) + 360) % 360;
   return (
     <div className={styles["controls"]}>
