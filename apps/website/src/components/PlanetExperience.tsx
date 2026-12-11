@@ -1,3 +1,4 @@
+import type { DriveView } from "../drive.ts";
 import type { ExoplanetProfile, StarProfile } from "@exora/contracts";
 import {
   deriveTidalLocking,
@@ -155,6 +156,7 @@ export const PlanetExperience = ({
   const [sceneState, setSceneState] = useState<SceneState>("loading");
   const [sceneMode, setSceneMode] = useState<"subsystem" | "world">("world");
   const [subsystem, setSubsystem] = useState<PlanetarySubsystem | null>(null);
+  const [driveView, setDriveView] = useState<DriveView>("walk");
   const [flight, setFlight] = useState<FlightControls | null>(null);
   const [pilot, setPilot] = useState<PilotMode>("manual");
   const [viewMode, setViewMode] = useState<ViewMode>("orbit");
@@ -233,6 +235,7 @@ export const PlanetExperience = ({
 
     let abandoned = false;
     const generation = new AbortController();
+    setDriveView("walk");
     setFlight(null);
     setPilot("manual");
     setSceneState("loading");
@@ -267,6 +270,7 @@ export const PlanetExperience = ({
                     signal: generation.signal,
                     planet,
                     recipe,
+                    onDriveView: setDriveView,
                     onControls: setFlight,
                     onPilot: setPilot,
                     onViewModeChange: setViewMode,
@@ -720,7 +724,7 @@ export const PlanetExperience = ({
 
   return (
     <DestinationShell
-      className={`view-${viewMode} ${subsystemActive ? "subsystem-experience" : ""}`}
+      className={`${driveView === "walk" ? "" : "driving"} view-${viewMode} ${subsystemActive ? "subsystem-experience" : ""}`}
       hints={hints}
       host={host}
       identity={{
@@ -752,6 +756,7 @@ export const PlanetExperience = ({
     >
       {flight && sceneState === "ready" && (
         <FlightDeck
+          view={driveView}
           flight={flight}
           pilot={pilot}
           mode={viewMode}

@@ -337,3 +337,42 @@ test("manual input takes over a flyby and a cancelled descent stays in orbit", a
     close();
   }
 });
+
+test("a rover can drive, change cameras, stop on blur and disembark", async () => {
+  const { host, close } = observer();
+  let flight: import("./three/planet.ts").FlightControls | undefined;
+  const views = vi.fn();
+  try {
+    const planet = HAUMEA;
+    const world = await host.mountWorld(() =>
+      createPlanetWorld(host, {
+        planet,
+        recipe: tuneSolarWorldRecipe(planet, deriveWorldRecipe(planet)),
+        onFirstFrame: vi.fn(),
+        onViewModeChange: vi.fn(),
+        onDriveView: views,
+        onControls: (controls) => {
+          flight = controls;
+        },
+      }),
+    );
+    await vi.waitFor(() => expect(flight).toBeDefined());
+    flight!.transfer();
+    world!.update!(0, host.camera, 0.05);
+    await vi.waitFor(() => expect(host.controls.enableDamping).toBe(false), { timeout: 3000 });
+    flight!.view("chase");
+    const camera = host.camera.position.clone();
+    flight!.input("KeyW", true);
+    world!.update!(0, host.camera, 0.5);
+    expect(flight!.readout().speed).toBeGreaterThan(1);
+    expect(host.camera.position.distanceTo(camera)).toBeGreaterThan(0.25);
+    flight!.view("cockpit");
+    expect(host.camera.position.y).toBeLessThan(2);
+    window.dispatchEvent(new Event("blur"));
+    expect(flight!.readout().speed).toBe(0);
+    flight!.view("walk");
+    expect(views.mock.calls).toEqual([["chase"], ["cockpit"], ["walk"]]);
+  } finally {
+    close();
+  }
+});

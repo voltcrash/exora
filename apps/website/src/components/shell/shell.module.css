@@ -487,3 +487,12 @@
 .hud:has([aria-label="Flight controls"]) + .hints {
   bottom: calc(var(--edge) + var(--safe-bottom) + 64px);
 }
+
+:global(.driving) .hints,
+:global(.driving) .sheet-handle,
+:global(.driving) .sheet-scroll {
+  display: none;
+}
+:global(.driving) .sheet {
+  display: contents;
+}

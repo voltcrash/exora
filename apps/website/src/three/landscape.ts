@@ -90,6 +90,7 @@ export function createLandscape(
 
   const offset = recipe.seed / 4_294_967_296;
   const time = { value: 0 };
+  const contact = new Vector3(1e5, 1e5, 0);
   const ground = new Mesh(
     geometry,
     new ShaderMaterial({
@@ -97,6 +98,7 @@ export function createLandscape(
       uniforms: {
         ...UniformsUtils.clone(UniformsLib.lights),
         time,
+        contact: { value: contact },
         cliffScan: { value: texture },
         hasScans: { value: false },
         lavaGlow: { value: geology?.lavaGlow ?? 0 },
@@ -241,6 +243,10 @@ export function createLandscape(
     : null;
   return {
     updateShadows,
+    shadow(vehicle: { x: number; z: number; heading: number } | null) {
+      if (vehicle) contact.set(vehicle.x, vehicle.z, vehicle.heading);
+      else contact.set(1e5, 1e5, 0);
+    },
     follow(x: number, z: number) {
       sky.position.set(x, 0, z);
       parent?.follow(x, z);

@@ -1,3 +1,5 @@
+import { drive, type DriveView } from "../drive.ts";
+import { createVehicle } from "./vehicle.ts";
 import type { ExoplanetProfile } from "@exora/contracts";
 import { deriveTidalLocking, type WorldRecipe } from "@exora/worldgen";
 import {
@@ -25,10 +27,14 @@ import type { Observatory, Observation } from "./observatory.ts";
 export type ViewMode = "orbit" | "surface" | "transition" | "subsystem";
 export type PilotMode = "manual" | "flyby" | "approach";
 export interface FlightControls {
+  view: (next: DriveView) => void;
+  readout: () => { speed: number; heading: number };
+  input: (code: string, down: boolean) => void;
   flyby: () => void;
   transfer: () => void;
 }
 interface PlanetOptions {
+  onDriveView?: (view: DriveView) => void;
   onControls?: (controls: FlightControls) => void;
   onPilot?: (pilot: PilotMode) => void;
   planet: ExoplanetProfile;
@@ -149,10 +155,67 @@ export async function createPlanetWorld(
   let yaw = 0,
     pitch = 0,
     pinch = 0;
+  let vehicle: ReturnType<typeof createVehicle> | undefined;
+  let view: DriveView = "walk";
+  const airborne = recipe.renderer !== "rocky";
+  const driver = { x: 0, z: 0, heading: 0, speed: 0, distance: 0 };
+  const held = new Set<string>();
+  function changeView(next: DriveView) {
+    if (!surface || mode !== "surface" || host.isInXr() || next === view) return;
+    if (view === "walk") {
+      vehicle ??= createVehicle(airborne);
+      surface.root.add(vehicle.root);
+      Object.assign(driver, { x: walk.x, z: walk.z, heading: yaw, speed: 0 });
+    }
+    if (vehicle) vehicle.root.visible = next !== "walk";
+    view = next;
+    held.clear();
+    pitch = next === "walk" ? 0.055 : 0;
+    yaw = driver.heading;
+    options.onDriveView?.(next);
+    look();
+  }
   function look() {
     walk.y = surface!.floorAt(walk.x, walk.z) + SURFACE_EYE_HEIGHT;
-    camera.position.copy(walk);
     surface!.follow(walk.x, walk.z);
+    surface!.shadow(view === "walk" ? null : driver);
+    if (view !== "walk" && vehicle) {
+      const steering =
+        Number(keys.has("KeyD") || held.has("KeyD")) - Number(keys.has("KeyA") || held.has("KeyA"));
+      vehicle.pose(driver, surface!, steering);
+      const chase = view === "chase";
+      const angle = driver.heading;
+      let tilt = pitch;
+      if (chase) {
+        const back = 10.5;
+        const x = walk.x - back * Math.sin(angle),
+          z = walk.z + back * Math.cos(angle);
+        const base = vehicle.root.position.y;
+        let height = base + 4.45;
+        for (let i = 1; i <= 8; i++) {
+          const fraction = i / 8;
+          const ground = surface!.floorAt(
+            walk.x + (x - walk.x) * fraction,
+            walk.z + (z - walk.z) * fraction,
+          );
+          height = Math.max(height, base + 1.2 + (ground - base - 0.5) / fraction);
+        }
+        camera.position.set(x, height, z);
+        tilt = -Math.atan2(height - base - 1.15, back) + pitch * 0.4;
+      } else {
+        vehicle.chassis.localToWorld(camera.position.set(0, 1.42, -0.36));
+        tilt += vehicle.chassis.rotation.x;
+      }
+      direction.set(
+        Math.sin(angle) * Math.cos(tilt),
+        Math.sin(tilt),
+        -Math.cos(angle) * Math.cos(tilt),
+      );
+      controls.target.copy(camera.position).add(direction);
+      camera.lookAt(controls.target);
+      return;
+    }
+    camera.position.copy(walk);
     direction.set(
       Math.sin(yaw) * Math.cos(pitch),
       Math.sin(pitch),
@@ -193,6 +256,10 @@ export async function createPlanetWorld(
     onViewModeChange("surface");
   }
   function orbit() {
+    if (vehicle) vehicle.root.visible = false;
+    view = "walk";
+    held.clear();
+    options.onDriveView?.("walk");
     if (mode === "surface") host.renderer.shadowMap.enabled = previousShadows;
     mode = "orbit";
     space.visible = true;
@@ -252,6 +319,10 @@ export async function createPlanetWorld(
     e.target instanceof Element &&
     Boolean(e.target.closest("input,textarea,select,[contenteditable=true]"));
   const press = (e: KeyboardEvent) => {
+    if (!typing(e) && mode === "surface" && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (e.code === "KeyV") changeView(view === "walk" ? "chase" : "walk");
+      if (e.code === "KeyC" && view !== "walk") changeView(view === "chase" ? "cockpit" : "chase");
+    }
     if (!typing(e) && mode === "surface" && !host.isInXr() && /^Key[WASD]$/.test(e.code))
       keys.add(e.code);
   };
@@ -259,6 +330,8 @@ export async function createPlanetWorld(
     keys.delete(e.code);
   };
   const blur = () => {
+    held.clear();
+    driver.speed = 0;
     keys.clear();
     fingers.clear();
     walkAfter = Infinity;
@@ -285,7 +358,8 @@ export async function createPlanetWorld(
       else if (!pinch) pinch = span;
       return;
     }
-    yaw -= (e.clientX - mouse.x) * 0.004;
+    if (view === "walk") yaw -= (e.clientX - mouse.x) * 0.004;
+    else driver.heading += (e.clientX - mouse.x) * 0.005;
     pitch = Math.max(-1.35, Math.min(1.35, pitch - (e.clientY - mouse.y) * 0.004));
     mouse.set(e.clientX, e.clientY);
     look();
@@ -319,6 +393,12 @@ export async function createPlanetWorld(
       canvas.addEventListener("pointerdown", manual, events);
       canvas.addEventListener("wheel", manual, events);
       options.onControls?.({
+        view: changeView,
+        readout: () => ({ speed: driver.speed, heading: driver.heading }),
+        input(code, down) {
+          if (down) held.add(code);
+          else held.delete(code);
+        },
         flyby() {
           if (mode === "orbit" && !host.isInXr()) setPilot(pilot === "flyby" ? "manual" : "flyby");
         },
@@ -394,8 +474,18 @@ export async function createPlanetWorld(
       if (mode === "surface") {
         surface?.update(delta);
         const forward =
-            Number(keys.has("KeyW") || performance.now() >= walkAfter) - Number(keys.has("KeyS")),
-          right = Number(keys.has("KeyD")) - Number(keys.has("KeyA"));
+            Number(keys.has("KeyW") || held.has("KeyW") || performance.now() >= walkAfter) -
+            Number(keys.has("KeyS") || held.has("KeyS")),
+          right =
+            Number(keys.has("KeyD") || held.has("KeyD")) -
+            Number(keys.has("KeyA") || held.has("KeyA"));
+        if (view !== "walk" && surface) {
+          drive(driver, surface, forward, right, inputDelta, airborne);
+          walk.x = driver.x;
+          walk.z = driver.z;
+          look();
+          return;
+        }
         const step = (inputDelta * 4.1) / Math.max(1, Math.hypot(forward, right));
         const nextX = Math.max(
           -SURFACE_WALK_LIMIT,
@@ -427,6 +517,7 @@ export async function createPlanetWorld(
       if (attached && (mode === "surface" || transitionStart !== null))
         controls.enableRotate = controls.enableZoom = controls.enableDamping = true;
       if (mode === "surface") host.renderer.shadowMap.enabled = previousShadows;
+      vehicle?.dispose();
       surface?.dispose();
       scans?.dispose();
       globe.dispose();
