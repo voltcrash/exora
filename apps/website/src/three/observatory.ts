@@ -124,6 +124,7 @@ export function createObservatory(canvas: HTMLCanvasElement) {
   let firstFrame = false;
   const phaseListeners = new Set<(phase: TravelPhase) => void>();
   let phase: TravelPhase = "idle";
+  let flight = 0;
   let revealAt = 0;
   const setPhase = (next: TravelPhase) => {
     phase = next;
@@ -183,6 +184,16 @@ export function createObservatory(canvas: HTMLCanvasElement) {
       if (!renderer.xr.isPresenting) controls.update();
       const delta = Math.min(0.05, seconds);
       active?.update?.(reduced.matches ? 0 : delta, camera, delta);
+      flight = reduced.matches
+        ? 0
+        : Math.max(
+            0,
+            Math.min(
+              1,
+              flight + delta * (phase === "departing" || phase === "crossing" ? 3 : -2.4),
+            ),
+          );
+      sky?.setFlight(flight * flight);
       renderer.render(scene, camera);
       notify("frame-rendered");
       if (firstFrame && active) {
