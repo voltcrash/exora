@@ -1,3 +1,4 @@
+import { wheelTracks } from "./tracks.ts";
 import type { ExoplanetProfile } from "@exora/contracts";
 import type { Rgb, WorldRecipe } from "@exora/worldgen";
 import {
@@ -77,7 +78,9 @@ export function createLandscape(
       : -Infinity;
   const terrainFloor = terrain ? createSurfaceFloor(terrain.data) : () => 0;
   const floorAt = (x: number, z: number) =>
-    Math.max(water, terrainFloor(x, z)) + (cloudDeck ? 10.5 : 0);
+    cloudDeck && terrain
+      ? terrain.data.high + 5 + terrainFloor(x, z) * 0.09
+      : Math.max(water, terrainFloor(x, z));
   const geometry =
     terrain && !cloudDeck
       ? new BufferGeometry()
@@ -90,6 +93,7 @@ export function createLandscape(
 
   const offset = recipe.seed / 4_294_967_296;
   const time = { value: 0 };
+  let tracks: ReturnType<typeof wheelTracks> | undefined;
   const contact = new Vector3(1e5, 1e5, 0);
   const ground = new Mesh(
     geometry,
@@ -99,6 +103,14 @@ export function createLandscape(
         ...UniformsUtils.clone(UniformsLib.lights),
         time,
         contact: { value: contact },
+        wind: {
+          value: new Vector2(
+            Math.cos(geology?.windDirection ?? 0),
+            Math.sin(geology?.windDirection ?? 0),
+          ),
+        },
+        scour: { value: geology?.windStreaks ?? 0 },
+        pitting: { value: geology?.craterDensity ?? 0 },
         cliffScan: { value: texture },
         hasScans: { value: false },
         lavaGlow: { value: geology?.lavaGlow ?? 0 },
@@ -244,6 +256,9 @@ export function createLandscape(
   return {
     updateShadows,
     shadow(vehicle: { x: number; z: number; heading: number } | null) {
+      if (vehicle && geology?.medium === "rock")
+        tracks ??= wheelTracks(root, geology, terrainFloor, water);
+      tracks?.follow(vehicle);
       if (vehicle) contact.set(vehicle.x, vehicle.z, vehicle.heading);
       else contact.set(1e5, 1e5, 0);
     },
@@ -262,6 +277,7 @@ export function createLandscape(
     landing: { ...landing, yaw: siteBearing(recipe.seed) },
     update(delta: number) {
       time.value += delta;
+      tracks?.update(delta);
     },
     setScans(sediment: Texture, cliff: Texture) {
       ground.material.uniforms.detail!.value = sediment;
@@ -269,6 +285,7 @@ export function createLandscape(
       ground.material.uniforms.hasScans!.value = true;
     },
     dispose() {
+      tracks?.dispose();
       billows?.dispose();
       cloudHeights?.dispose();
       parent?.dispose();

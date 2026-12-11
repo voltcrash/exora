@@ -65,6 +65,7 @@ export function createPlanetGlobe(
         value: identity?.surfaceStatus === "unresolved" || identity?.surfaceStatus === "modeled",
       },
       seed: { value: recipe.seed / 4294967296 },
+      impacts: { value: rocky?.craterDensity ?? 0 },
       air: { value: recipe.atmosphere.scatterStrength * recipe.atmosphere.density },
       cloud: { value: rocky?.cloudCover ?? 0 },
       lava: { value: rocky?.lavaStrength ?? 0 },

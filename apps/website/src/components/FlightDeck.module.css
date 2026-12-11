@@ -19,7 +19,8 @@
 }
 @media (min-width: 761px) and (max-width: 1100px) {
   .deck {
-    left: 56%;
+    left: calc(380px + var(--edge));
+    transform: none;
   }
 }
 @media (max-width: 760px) {
@@ -69,14 +70,67 @@
 .controls button:nth-of-type(-n + 2) {
   order: -1;
 }
-@media (min-width: 761px) {
-  :global(.view-surface) .deck {
-    left: 50%;
-  }
-}
 
 :global(.driving) .deck {
+  inset-inline: 0;
+  width: max-content;
+  margin-inline: auto;
+  transform: none;
+  backdrop-filter: none;
   display: flex;
   position: fixed;
   bottom: calc(var(--edge) + var(--safe-bottom));
+}
+.survey {
+  position: fixed;
+  width: 166px;
+  left: calc(var(--edge) + var(--safe-left));
+  top: calc(var(--safe-top) + var(--edge) + 58px);
+  display: grid;
+  padding: 8px;
+  gap: 5px;
+  border-radius: 16px;
+  border: 1px solid var(--hairline-strong);
+  background: rgb(5 10 17/0.84);
+  font: 500 12px var(--font-mono);
+  pointer-events: none;
+}
+.survey div {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 3px;
+}
+.survey canvas,
+.survey svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.survey svg {
+  position: absolute;
+  inset: 0;
+}
+.survey strong {
+  font-weight: 500;
+  color: var(--light);
+}
+.survey span {
+  font-size: 11px;
+  color: var(--ink-2);
+}
+@media (max-width: 760px), (max-height: 550px) {
+  .survey {
+    width: 134px;
+    font-size: 11px;
+    padding: 6px;
+  }
+  .survey span {
+    font-size: 10px;
+  }
+}
+@media (max-height: 430px) {
+  .survey div {
+    display: none;
+  }
 }

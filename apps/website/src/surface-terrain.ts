@@ -191,6 +191,8 @@ export function createTerrainField(geology: SurfaceGeology): TerrainField {
   const yaw = siteBearing(seed);
   const sin = Math.sin(yaw);
   const cos = Math.cos(yaw);
+  const windX = Math.cos(geology.windDirection);
+  const windZ = Math.sin(geology.windDirection);
   const massifs = makeMassifs(seed);
   const scale = Math.min(1.6, Math.max(0.72, geology.featureScale));
   const uplift = Math.min(1.5, Math.max(0.45, geology.relief / 4));
@@ -238,12 +240,23 @@ export function createTerrainField(geology: SurfaceGeology): TerrainField {
         if (geology.medium === "cloud") {
           const billow = fbm(x * 0.036 + regional * 1.7, z * 0.029, seed + 41, 5);
           const bank = smoothstep(-0.22, 0.55, regional + billow * 0.36);
-          result.height = 12 * regional + 18 * bank + billow * (5 + 9 * bank);
+          const belt = Math.sin(0.116 * z + regional * 2.1 + phase);
+          const eye = Math.hypot(x + 18, z - 41);
+          const eyewall = Math.exp(-(((eye - 16) / 4.8) ** 2));
+          const spiral =
+            Math.sin(eye * 0.58 - 2 * Math.atan2(z - 41, x + 18) + phase) * smoothstep(1, 9, eye);
+          result.height =
+            12 * regional +
+            18 * bank +
+            billow * (5 + 9 * bank) +
+            belt * 4 +
+            eyewall * (10 + spiral * 4) -
+            10 * (1 - smoothstep(4, 14, eye));
           result.regolith = bank;
           result.scarp = clamp01(0.5 - billow);
         } else {
-          const wind = x * 0.74 + z * 0.48;
-          const cross = z * 0.75 - x * 0.47;
+          const wind = x * windX + z * windZ;
+          const cross = z * windX - x * windZ;
           const angle = wind * 0.193 + 1.8 * Math.sin(cross * 0.057 + phase) + regional * 3.6;
           const t = angle / (2 * Math.PI) - Math.floor(angle / (2 * Math.PI));
           const stoss = smoothstep(0, 0.79, t);
@@ -251,6 +264,9 @@ export function createTerrainField(geology: SurfaceGeology): TerrainField {
           const envelope =
             0.36 + smoothstep(-0.35, 0.47, regional + 0.25 * Math.sin(cross * 0.037));
           result.height += (stoss * slip - 0.25) * (6.8 + 7 * smoothstep(10, 85, z)) * envelope;
+          const horns = Math.cos(cross * 0.22 + regional * 3.1);
+          const secondary = Math.sin(angle * 2.24 - 1.1 * horns + drainage);
+          result.height += secondary * secondary * 0.52 * (1 - slip * stoss);
           result.regolith = 0.98;
           result.scarp = smoothstep(0.79, 0.85, t) * (1 - smoothstep(0.93, 1, t)) * 0.17;
         }
@@ -262,7 +278,10 @@ export function createTerrainField(geology: SurfaceGeology): TerrainField {
         const raft = fbm((x + z * 0.35) * 0.048, z * 0.011, seed + 56, 3);
         const compression = kind === "fractured-ice" ? 1 : kind === "glacial-plain" ? 0.53 : 0.12;
         result.height += (ridge * (2.3 + drainage * 2.8) - joint * 1.5 + raft * 2.7) * compression;
-        result.frost = clamp01(0.92 - joint * 0.74 + ridge * 0.12);
+        const rift = Math.abs(Math.sin(0.21 * (x + z * 0.73) + 1.16 * drainage + phase));
+        const fault = 1 - smoothstep(0.02, 0.25, rift);
+        result.height += compression * (Math.sqrt(rift) * 0.64 - fault * 0.86);
+        result.frost = clamp01(0.92 - joint * 0.74 + ridge * 0.12 - fault * 0.45);
         result.scarp = clamp01(joint + ridge * 0.28);
         result.regolith = 0.24;
       } else if (kind === "impact-highlands" || kind === "regolith-plain") {
@@ -275,7 +294,14 @@ export function createTerrainField(geology: SurfaceGeology): TerrainField {
           age * (-8.6 * crater + rim * (3.3 + detail * 1.8) + highland) +
           craterLayer(x, z, seed + 13, 24, geology.craterDensity, 1.45) +
           craterLayer(x, z, seed + 26, 5.6, geology.craterDensity * 0.85, 0.9);
-        result.scarp = clamp01(rim + highland * 0.09);
+        const rayAngle = Math.atan2(z - 32, x + 4);
+        const ejecta =
+          Math.pow(0.5 + 0.5 * Math.cos(rayAngle * 23 + detail * 4 + phase), 4) *
+          smoothstep(0.95, 1.1, distance) *
+          (1 - smoothstep(1.1, 2.25, distance));
+        const peak = 1 - smoothstep(0.035, 0.25, distance);
+        result.height += age * (peak * (3.7 + detail) + ejecta * 1.33);
+        result.scarp = clamp01(rim + highland * 0.09 + ejecta * 0.52 + peak);
         result.regolith = 0.78 - result.scarp * 0.45;
       } else {
         const volcanic =
@@ -316,6 +342,8 @@ export function createTerrainField(geology: SurfaceGeology): TerrainField {
         result.height += relief * 0.77;
         if (alpine) {
           const valley = 1 - smoothstep(2, 13, Math.abs(x - braid + z * 0.12));
+          const cirque = Math.pow(1 - Math.min(1, Math.abs(drainage * 2.15)), 3);
+          result.height += smoothstep(3, 26, relief) * (cirque * 5.8 + detail * 3.2);
           result.height += 2.4 - valley * 5.2 + drainage * (1.1 + relief * 0.23);
           result.scarp = smoothstep(2.5, 16, relief);
           result.frost = smoothstep(11, 32, relief + 13 * drainage + 4 * detail);
@@ -325,15 +353,26 @@ export function createTerrainField(geology: SurfaceGeology): TerrainField {
           const levee = Math.exp(-(((fault - 4.5) / 2.8) ** 2));
           const channelFloor = z * 0.018 - 1.35 + regional * 0.3;
           result.height = lerp(channelFloor, result.height + levee * 1.5 + detail * 0.9, crust);
+          const plates = 1 - Math.abs(Math.sin(x * 0.55 + z * 0.16 + drainage * 5));
+          result.height += crust * (plates * 0.48 + Math.abs(detail) * 0.42);
           result.molten = kind === "flood-basalt" ? 0 : (1 - crust) * geology.lavaGlow;
           result.scarp = clamp01(0.68 + drainage - regional * 0.42 + levee * 0.4);
           result.regolith = clamp01(0.23 + regional * 0.88 + 0.28 * crust);
         } else {
           const wash = 1 - smoothstep(2, 9, Math.abs(x - braid));
+          const terrace = relief / Math.max(1.1, geology.strataSpacing * 1.4);
+          const ledge =
+            smoothstep(0.22, 0.78, terrace - Math.floor(terrace)) - (terrace - Math.floor(terrace));
+          result.height += ledge * 1.4 * smoothstep(1.2, 5, relief);
           result.height += drainage * (1.4 + relief * 0.055) - wash * 1.6;
           result.scarp = smoothstep(2, 10, relief);
           result.regolith = clamp01(0.7 + wash * 0.2 - result.scarp * 0.51);
         }
+      }
+      if (geology.medium === "rock") {
+        const fines = geology.windStreaks * result.regolith;
+        const ripple = Math.sin((x * windX + z * windZ) * 2.15 + drainage * 4 + detail);
+        result.height += fines * 0.094 * ripple * (1 - result.scarp);
       }
       result.height *= uplift;
       result.frost *= smoothstep(0, 0.25, geology.frostCoverage);

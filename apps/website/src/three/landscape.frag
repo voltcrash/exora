@@ -7,7 +7,8 @@
 uniform sampler2D detail, cliffScan;
 uniform vec3 ramp[5], regolith, bedrock, frost, lava, skyTint, sunTint, sunDirection;
 uniform float air, strata, strataSpacing, datum, lavaGlow, oxide, time;
-uniform vec2 detailOffset;
+uniform vec2 detailOffset, wind;
+uniform float scour,pitting;
 uniform vec3 contact;
 uniform bool neutral, hasScans, vegetated;
 varying vec3 groundPoint, groundNormal;
@@ -76,11 +77,26 @@ void main() {
       vec3 cooled = mix(vec3(.024,.018,.021), bedrock * .63, deposit) * albedo;
       color = mix(cooled, color, smoothstep(.20,.60, crust + .25 * (deposit-.5)));
     }
+    float nearField = 1. - smoothstep(8., 38., distanceToEye);
+    float phase = dot(P.xz,wind)*21. + deposit*9. + valueNoise(P.xz*1.5)*3.2;
+    float ridges = scour * crust * (1. - ice) * nearField * (1. - exposure);
+    float flake = valueNoise(P.xz * 5.8 + detailOffset*12.);
+    float grit = valueNoise(P.xz * 23. + .52 * flake);
+    float pits = (1. - smoothstep(.08,.31,flake)) * pitting;
+    float fissure = 1. - smoothstep(.018,.072,abs(valueNoise(P.xz*.71+deposit*1.6)-.5));
+    color *= 1. + nearField*((grit-.5)*.28 + (flake-.5)*.17 - pits*.44);
+    color *= 1. - fissure*ice*(.19+.27*nearField);
+    color *= 1. + ridges*(.12*sin(phase) + .06*sin(phase*2.));
+    vec2 slope = wind*cos(phase)*ridges*.19;
+    microNormal = normalize(microNormal + vec3(slope.x,0.,slope.y));
     float direct = max(dot(microNormal, sunDirection), 0.);
     vec3 ambient = mix(vec3(.14,.157,.20), vec3(.27,.26,.29) + skyTint * .18, air);
     float shadow = min(terrainShade.y, getShadowMask());
     color *= ambient * (.42 + .71 * terrainShade.x) + sunTint * (1.46 * direct * shadow);
     color += ice * (.024 + .12 * pow(max(0., dot(microNormal,normalize(sunDirection + V))), 28.)) * shadow;
+    float grazing = pow(1.-max(0.,dot(N,V)),4.);
+    float glint = pow(max(0., dot(microNormal,normalize(sunDirection + V))), 86.);
+    color += sunTint * shadow * glint * (.055+ice*.6+grazing*.23) * (.35+grit);
     float flow = surfaceMask.w * smoothstep(.42,.95,N.y);
     if (flow > .001) {
       float fracture = valueNoise(P.xz * 2.7 + .23 * sin(time * .22)) * .22 + deposit * .22;
@@ -92,7 +108,8 @@ void main() {
       color = mix(color, mix(melt, vec3(.049,.018,.014) * albedo, skin * .95), hot);
     }
     if (P.y < datum) color *= .58;
-    float fog = 1. - exp(-distanceToEye * air * .0125);
+    float mist = exp(-.095*max(0.,P.y)) * (.48+.52*valueNoise(field*.36+time*.003));
+    float fog = 1. - exp(-distanceToEye * air * (.006 + .008*mist));
     color = mix(color, skyTint * .62 + sunTint * air * .075, fog * .94);
   }
   vec2 delta = P.xz - contact.xy;

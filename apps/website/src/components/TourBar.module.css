@@ -177,3 +177,36 @@
     padding: var(--space-3) var(--space-3) var(--space-2) var(--space-4);
   }
 }
+
+.tour-head p {
+  flex: 1;
+}
+@media (min-width: 761px) and (max-width: 1240px) {
+  .tour {
+    left: var(--edge);
+    transform: none;
+    width: min(480px, calc(100vw - 312px - 3 * var(--edge)));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tour[data-playing="true"] li[data-state="here"] {
+    background: var(--hairline-strong);
+    overflow: hidden;
+  }
+  .tour[data-playing="true"] li[data-state="here"]::before {
+    content: "";
+    display: block;
+    height: 100%;
+    transform-origin: left;
+    background: var(--light);
+    animation: count-stop 14s linear both;
+  }
+  @keyframes count-stop {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+}
