@@ -11,6 +11,7 @@ uniform bool unresolved;
 uniform float seed;
 uniform float water;
 uniform float ice;
+uniform float impacts;
 uniform float cloud;
 uniform float lava;
 uniform float bands;
@@ -82,6 +83,22 @@ vec3 cloudDeck(vec3 p) {
   return mix(belts, haze, veil) * (0.94 + 0.12 * shear.b);
 }
 
+float impact(vec3 p, float frequency) {
+  vec3 cell = p * frequency + seed * 39.7;
+  vec3 id = floor(cell);
+  vec3 hash = fract(id * vec3(.1031,.1030,.0973));
+  hash += dot(hash,hash.yxz + 33.33);
+  hash = fract((hash.xxy+hash.yxx)*hash.zyx);
+  vec3 center = id + .32 + hash*.36;
+  vec3 axis = normalize((center-seed*39.7)/frequency);
+  float radius = .12 + .17 * hash.z;
+  float offset = abs(length(center-seed*39.7)-frequency);
+  float d = length(p-axis) * frequency / radius;
+  float rim = exp(-55.*(d-1.)*(d-1.));
+  float bowl = 1.-smoothstep(.45,1.,d);
+  return (.46*rim - bowl + .27*(1.-smoothstep(0.,.23,d))) * (1.-smoothstep(.08,.32,offset));
+}
+
 void main() {
   vec3 p = normalize(vLocal);
   vec3 n = normalize(vNormal);
@@ -98,6 +115,7 @@ void main() {
   } else if (!unresolved) {
     float offset = seed * 6.2831853;
     vec3 q = normalize(p + 0.16 * sin(p.yzx * 4.0 + offset) + 0.09 * cos(p.zxy * 7.0 - offset));
+    q = normalize(mix(q, p, .82 * impacts));
     vec2 uv = globeUv(q);
     uv.x += seed;
     vec3 weather = field(flow, vec2(uv.x + time * 0.0018, uv.y)).rgb;
@@ -108,6 +126,23 @@ void main() {
     vec3 stone = mix(lowColor, midColor, clamp(plate.r * 1.15 + plate.b * 0.14, 0.0, 1.0));
     stone = mix(stone, highColor, altitude * (0.4 + plate.g * 0.6));
     stone *= 0.72 + plate.g * 0.18 + plate.b * 0.30;
+    if (impacts > .05) {
+      float pixel = max(length(dFdx(p)),length(dFdy(p)));
+      float large = impact(p,4.75);
+      float middle = impact(p,13.1) * (1.-smoothstep(.012,.034,pixel));
+      float fine = impact(p,37.2) * (1.-smoothstep(.004,.014,pixel));
+      float height = .006 * large + .0024 * middle + .0007 * fine;
+      vec3 dx = dFdx(-vEye), dy = dFdy(-vEye);
+      vec3 u = cross(dy,n), v = cross(n,dx);
+      float det = dot(dx,u);
+      float scale = length(dx)/max(length(dFdx(p)),.00001);
+      vec3 gradient = (dFdx(height)*u + dFdy(height)*v) * scale;
+      vec3 relief = normalize(max(abs(det),.000001)*n-sign(det)*gradient);
+      float visibility = impacts * land * (1.-cloud) * smoothstep(.04,.28,mu);
+      day = mix(day,max(0.,dot(relief,light))*smoothstep(-.09,.08,direct),visibility);
+      float ray = large + middle*.7 + fine*.49;
+      stone *= 1. + visibility * clamp(ray*.48,-.35,.39);
+    }
     vec3 sea = waterColor * mix(0.42, 1.35, smoothstep(shore - 0.13, shore, plate.r));
     albedo = mix(sea, stone, land);
     float frost = smoothstep(0.99 - ice * 0.50, 1.05 - ice * 0.2, abs(p.y) + plate.g * 0.05);
