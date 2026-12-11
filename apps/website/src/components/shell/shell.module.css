@@ -116,12 +116,13 @@
 
 .brand-orbit {
   fill: none;
-  stroke: var(--hairline-strong);
+  stroke: var(--light-line);
   stroke-width: 1.2;
 }
 
 .brand-world {
-  fill: var(--ink);
+  fill: var(--light);
+  filter: drop-shadow(0 0 5px var(--light-line));
 }
 
 .brand-moon {
@@ -134,7 +135,8 @@
   font-size: var(--text-md);
   font-stretch: var(--wide);
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
 
 .search {
@@ -147,7 +149,8 @@
   border: 1px solid var(--hairline);
   border-radius: var(--radius-pill);
   color: var(--ink-3);
-  background: var(--surface);
+  background: linear-gradient(108deg, rgb(25 30 43/0.9), rgb(10 12 18/0.88));
+  box-shadow: inset 0 1px #ffffff08;
   font-size: var(--text-sm);
   text-align: left;
   transition:
@@ -231,7 +234,8 @@
   border: 1px solid rgb(255 143 128 / 40%);
   border-radius: var(--radius-pill);
   color: var(--tone-danger);
-  background: var(--surface);
+  background: linear-gradient(108deg, rgb(25 30 43/0.9), rgb(10 12 18/0.88));
+  box-shadow: inset 0 1px #ffffff08;
   font-size: var(--text-sm);
   transform: translateX(-50%);
 }
