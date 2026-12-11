@@ -602,6 +602,7 @@ export const tuneSolarWorldRecipe = (
         ...base.surface,
         ...(appearance
           ? {
+              craterDensity: appearance.craterDensity,
               highColor: appearance.highColor,
               lowColor: appearance.lowColor,
               midColor: appearance.midColor,

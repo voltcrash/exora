@@ -459,6 +459,7 @@ const MEASURED_PALETTE_FAMILY: Readonly<Record<number, RockyPaletteFamily>> = {
 };
 
 export interface MeasuredSurfaceAppearance {
+  craterDensity: number;
   highColor: Rgb;
   lowColor: Rgb;
   midColor: Rgb;
@@ -470,6 +471,7 @@ export const measuredSurfaceAppearance = (naifId: number): MeasuredSurfaceAppear
   const family = MEASURED_PALETTE_FAMILY[naifId];
   if (!geology?.ramp || !family) return null;
   return {
+    craterDensity: geology.craterDensity ?? 0,
     lowColor: geology.ramp[0],
     midColor: geology.ramp[2],
     highColor: geology.ramp[4],
