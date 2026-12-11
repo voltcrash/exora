@@ -106,7 +106,7 @@ export const DestinationShell = ({
 
       <main className={cx("hud")} data-testid="hud">
         <DestinationSheet
-          host={chromeHidden || travelling ? null : host}
+          host={chromeHidden || travelling || className?.includes("driving") ? null : host}
           inXr={xrStatus === "in-xr"}
           controls={children}
         >
