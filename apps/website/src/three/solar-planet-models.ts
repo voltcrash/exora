@@ -1,3 +1,4 @@
+import { addLimb } from "./limb.ts";
 import type { ExoplanetProfile } from "@exora/contracts";
 import type { WorldRecipe } from "@exora/worldgen";
 import {
@@ -81,22 +82,32 @@ export function createSolarGlobe(recipe: WorldRecipe, model: Group, drawRings: b
     const ring = source.name === "Rings";
     if (ring && !drawRings) continue;
     const material = new ShaderMaterial({
-      uniforms: { albedo: { value: source.material.map }, sun: direction },
+      uniforms: {
+        albedo: { value: source.material.map },
+        sun: direction,
+        radius: { value: recipe.radiusSceneUnits },
+      },
       vertexShader: `varying vec2 coord;
-        varying vec3 n;
+        varying vec3 n; varying vec3 offset;
         void main() {
-          coord = uv;
+          offset=mat3(modelViewMatrix)*position; coord = uv;
           n = normalMatrix * normal;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
         }`,
       fragmentShader: `uniform sampler2D albedo;
-        uniform vec3 sun;
+        uniform vec3 sun; uniform float radius;
         varying vec2 coord;
-        varying vec3 n;
+        varying vec3 n; varying vec3 offset;
         void main() {
           vec4 pigment = texture2D(albedo, coord);
           float incidence = dot(normalize(n), sun);
           float light = ${ring ? ".35 + .65 * abs(incidence)" : ".045 + .955 * max(incidence, 0.)"};
+          ${
+            ring
+              ? `float clearance=length(cross(offset,sun))/radius;
+          if(dot(offset,sun)<0.) light*=mix(.08,1.,smoothstep(.92,1.05,clearance));`
+              : ""
+          }
           gl_FragColor = vec4(pigment.rgb * light, pigment.a);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -115,6 +126,7 @@ export function createSolarGlobe(recipe: WorldRecipe, model: Group, drawRings: b
     source.geometry.computeBoundingSphere();
     extent = Math.max(extent, source.geometry.boundingSphere!.radius);
   }
+  const disposeLimb = body && addLimb(body, recipe, sun);
   // Saturn carries the VTAD ring map. Other giant planets have faint, catalogued annuli.
   const subsystem = drawRings && model.name !== "saturn" && findPlanetarySubsystem(model.name);
   if (subsystem) {
@@ -148,6 +160,7 @@ export function createSolarGlobe(recipe: WorldRecipe, model: Group, drawRings: b
       if (body) body.rotation.y = seconds * Math.abs(spin);
     },
     dispose() {
+      disposeLimb?.();
       root.removeFromParent();
       for (const material of materials) material.dispose();
       for (const geometry of annuli) geometry.dispose();
