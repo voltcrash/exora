@@ -496,3 +496,11 @@
 :global(.driving) .sheet {
   display: contents;
 }
+:global(.view-surface) .space-haze {
+  background:
+    linear-gradient(to top, #02040ade, transparent 38%),
+    linear-gradient(to bottom, #02040a70, transparent 20%);
+}
+:global(.driving) .space-haze {
+  background: linear-gradient(to top, #02040a88, transparent 26%);
+}
