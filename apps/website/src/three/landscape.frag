@@ -8,6 +8,7 @@ uniform sampler2D detail, cliffScan;
 uniform vec3 ramp[5], regolith, bedrock, frost, lava, skyTint, sunTint, sunDirection;
 uniform float air, strata, strataSpacing, datum, lavaGlow, oxide, time;
 uniform vec2 detailOffset;
+uniform vec3 contact;
 uniform bool neutral, hasScans, vegetated;
 varying vec3 groundPoint, groundNormal;
 varying vec4 surfaceMask;
@@ -93,6 +94,14 @@ void main() {
     if (P.y < datum) color *= .58;
     float fog = 1. - exp(-distanceToEye * air * .0125);
     color = mix(color, skyTint * .62 + sunTint * air * .075, fog * .94);
+  }
+  vec2 delta = P.xz - contact.xy;
+  if (dot(delta,delta) < 36.) {
+    float c = cos(contact.z), s = sin(contact.z);
+    vec2 footprint = abs(mat2(c,-s,s,c) * delta);
+    float axle = length(max(footprint - vec2(.9,1.23), 0.));
+    float shadowDistance = length(max(abs(mat2(c,-s,s,c) * (delta + sunDirection.xz * 1.55)) - vec2(.89,1.38), 0.));
+    color *= 1. - max(.68 * (1. - smoothstep(0.,.55,axle)), .49 * (1. - smoothstep(0.,.32,shadowDistance)));
   }
   gl_FragColor = vec4(color / (1. + .34 * color), 1.);
   #include <colorspace_fragment>
