@@ -31,3 +31,52 @@
     display: none;
   }
 }
+.controls {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  touch-action: none;
+  user-select: none;
+}
+.controls button {
+  touch-action: none;
+}
+.controls button:active {
+  color: var(--void);
+  background: var(--light);
+}
+.dial {
+  order: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 94px;
+  color: var(--light);
+  padding: 6px;
+  border-radius: 12px;
+  background: rgb(6 10 17/0.88);
+  font: 500 12px var(--font-mono);
+}
+.dial span + span {
+  color: var(--ink-2);
+  font-size: 10px;
+}
+.controls button:nth-of-type(-n + 2) {
+  order: -1;
+}
+@media (min-width: 761px) {
+  :global(.view-surface) .deck {
+    left: 50%;
+  }
+}
+
+:global(.driving) .deck {
+  display: flex;
+  position: fixed;
+  bottom: calc(var(--edge) + var(--safe-bottom));
+}
