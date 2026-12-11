@@ -1,3 +1,4 @@
+import { LaunchSites } from "./LaunchSites.tsx";
 import type { DriveView } from "../drive.ts";
 import type { ExoplanetProfile, StarProfile } from "@exora/contracts";
 import {
@@ -754,6 +755,15 @@ export const PlanetExperience = ({
       surfaceVeil
       travelPhase={travelPhase}
     >
+      {viewMode === "orbit" && sceneState === "ready" && (
+        <LaunchSites
+          current={planet.name}
+          onLaunch={(destination) => {
+            host?.beginTravel();
+            onSelectPlanet(destination, true);
+          }}
+        />
+      )}
       {flight && sceneState === "ready" && (
         <FlightDeck
           view={driveView}

@@ -29,6 +29,7 @@ export const TourBar = ({
     <section
       className={styles["tour"]}
       data-hidden={hidden}
+      data-tour={tour.id}
       data-playing={playing}
       aria-label={`Guided tour: ${tour.title}`}
     >
