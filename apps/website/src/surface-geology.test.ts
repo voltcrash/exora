@@ -172,3 +172,14 @@ test("a rocky world never resolves to a cloud deck, and every geology says which
   expect(geologyFor(MARS).geology.medium).toBe("rock");
   expect(geologyFor(MERCURY).geology.medium).toBe("rock");
 });
+
+test("orbital cratering follows each mapped moon's landing geology", () => {
+  for (const [name, density] of [
+    ["Callisto", 1],
+    ["Io", 0],
+  ] as const) {
+    const moon = SOLAR_SYSTEM_MOONS.find((body) => body.name === name)!;
+    const recipe = tuneSolarWorldRecipe(moon, deriveWorldRecipe(moon));
+    expect(recipe.renderer === "rocky" && recipe.surface.craterDensity).toBe(density);
+  }
+});
