@@ -247,3 +247,18 @@ test("the mesh and material masks stay continuous where two provinces meet", () 
   }
   expect(crossings).toBeGreaterThan(10);
 });
+
+test("wind reorients dune slip faces while sheltered crater floors keep their shape", () => {
+  const geology = fieldFor(MARS).geology;
+  const heights = (archetype: "dune-sea" | "impact-highlands", windDirection: number) => {
+    const field = createTerrainField({
+      ...geology,
+      windStreaks: 0,
+      windDirection,
+      provinces: [{ archetype, weight: 1 }],
+    });
+    return Array.from({ length: 16 }, (_, i) => field.height(20, i * 3));
+  };
+  expect(heights("dune-sea", 0)).not.toEqual(heights("dune-sea", Math.PI / 2));
+  expect(heights("impact-highlands", 0)).toEqual(heights("impact-highlands", Math.PI / 2));
+});
