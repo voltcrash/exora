@@ -84,30 +84,31 @@ export const createOrbitVoice = (): OrbitVoice | null => {
     },
     pluck: (pitchHz, pan) => {
       if (disposed || context.state !== "running") return;
-      const now = context.currentTime;
-      const envelope = context.createGain();
-      envelope.gain.setValueAtTime(0.0001, now);
-      envelope.gain.exponentialRampToValueAtTime(1, now + 0.008);
-      envelope.gain.exponentialRampToValueAtTime(0.0001, now + 1.6);
-      const panner = context.createStereoPanner();
-      panner.pan.value = Math.max(-1, Math.min(1, pan));
-      envelope.connect(panner);
-      panner.connect(master);
-      for (const [multiple, level] of [
-        [1, 0.7],
-        [2, 0.18],
-        [3, 0.06],
-      ] as const) {
-        const oscillator = context.createOscillator();
-        const partial = context.createGain();
-        oscillator.type = "sine";
-        oscillator.frequency.value = pitchHz * multiple;
-        partial.gain.value = level;
-        oscillator.connect(partial);
-        partial.connect(envelope);
-        oscillator.start(now);
-        oscillator.stop(now + 1.7);
-      }
+      strikeOrbit(context, master, pitchHz, pan);
     },
   };
 };
+
+export function strikeOrbit(context: BaseAudioContext, output: AudioNode, hz: number, pan: number) {
+  const now = context.currentTime;
+  const position = Math.max(-1, Math.min(1, pan));
+  // The upper partials die first, leaving the measured interval clear in the sustain.
+  for (const [ratio, peak, attack, duration, width] of [
+    [1, 0.64, 0.012, 2.5, 1],
+    [2, 0.22, 0.005, 0.85, 0.8],
+    [3, 0.09, 0.003, 0.36, 1],
+    [2.003, 0.085, 0.09, 1.95, -0.7],
+  ] as const) {
+    const tone = context.createOscillator();
+    const envelope = context.createGain();
+    const panner = context.createStereoPanner();
+    panner.pan.value = position * width;
+    tone.frequency.value = hz * ratio;
+    envelope.gain.setValueAtTime(0, now);
+    envelope.gain.linearRampToValueAtTime(peak, now + attack);
+    envelope.gain.exponentialRampToValueAtTime(0.00001, now + duration);
+    tone.connect(envelope).connect(panner).connect(output);
+    tone.start(now);
+    tone.stop(now + duration);
+  }
+}

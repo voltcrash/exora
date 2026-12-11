@@ -164,7 +164,8 @@ export const SystemExperience = ({
     });
     const stopCrossings = world.onSightlineCrossing((index) => {
       const pitch = pitches[index];
-      if (pitch !== null && pitch !== undefined) voice.pluck(pitch, -0.6 + index * spread);
+      if (pitch !== null && pitch !== undefined)
+        voice.pluck(pitch, spread ? -0.6 + index * spread : 0);
     });
     return () => {
       stopState();
@@ -467,7 +468,7 @@ export const SystemExperience = ({
       <p className={styles["note"]}>
         {audioUnavailable
           ? "Audio could not start. Try listening again after checking browser audio access."
-          : "Each world plucks a note as it crosses our line of sight — the moment it would transit. Pitch follows orbital frequency, folded into one octave, so resonant orbits sound in harmony."}
+          : "Each world plucks a note as it crosses our line of sight — the moment it would transit. Pitch follows orbital frequency, folded into a playable range, so resonant orbits sound in harmony."}
       </p>
       <p className={styles["note"]}>
         {ephemeris
