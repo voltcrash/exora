@@ -156,6 +156,10 @@ test.each([MARS, HAUMEA])(
     const arrived = new Promise<void>((resolve) => {
       firstFrame = resolve;
     });
+    let onReturn!: () => void;
+    const returned = new Promise<void>((resolve) => {
+      onReturn = resolve;
+    });
     let onLand!: () => void;
     const landed = new Promise<void>((resolve) => {
       onLand = resolve;
@@ -169,6 +173,7 @@ test.each([MARS, HAUMEA])(
           onViewModeChange: (mode) => {
             modes.push(mode);
             if (mode === "surface") onLand();
+            if (mode === "orbit") onReturn();
           },
           onFirstFrame: firstFrame,
         }),
@@ -203,8 +208,14 @@ test.each([MARS, HAUMEA])(
             { once: true },
           );
         });
+        const statuses: string[] = [];
+        const unsubscribe = host.onRendererStatus((status) => statuses.push(status));
         host.renderer.forceContextRestore();
         expect(await shadowRestored).toBe(true);
+        await vi.waitFor(() => expect(statuses.slice(-2)).toEqual(["recovering", "ready"]), {
+          timeout: 3000,
+        });
+        unsubscribe();
         const capture = vi.spyOn(canvas, "setPointerCapture").mockImplementation(() => {});
         const now = vi.spyOn(performance, "now");
         try {
@@ -226,7 +237,8 @@ test.each([MARS, HAUMEA])(
       }
       canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: 10, cancelable: true }));
       expect(modes.at(-1)).toBe("transition");
-      await vi.waitFor(() => expect(modes.at(-1)).toBe("orbit"));
+      await returned;
+      expect(modes.at(-1)).toBe("orbit");
       expect(host.controls.enableRotate).toBe(true);
     } finally {
       close();
