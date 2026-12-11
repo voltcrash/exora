@@ -1459,3 +1459,12 @@ test("returning to the mounted featured world cancels a pending departure", asyn
     .element(page.getByRole("heading", { name: featuredPlanet.name, exact: true }))
     .toBeVisible();
 });
+
+test("an expedition launches a local world and marks the current site", async () => {
+  stubArchive();
+  mountApp();
+  await userEvent.click(page.getByRole("button", { name: /Fly to Mars/ }));
+  await expect.element(page.getByRole("heading", { level: 1 })).toMatchTextContent("Mars");
+  await expect.element(page.getByRole("button", { name: /Fly to Mars/ })).toBeDisabled();
+  expect(window.location.search).toBe("?planet=Mars");
+});
