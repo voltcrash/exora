@@ -192,7 +192,7 @@ export async function createPlanetWorld(
           z = walk.z + back * Math.cos(angle);
         const base = vehicle.root.position.y;
         let height = base + 4.45;
-        for (let i = 1; i <= 8; i++) {
+        for (let i = 1; !airborne && i <= 8; i++) {
           const fraction = i / 8;
           const ground = surface!.floorAt(
             walk.x + (x - walk.x) * fraction,
