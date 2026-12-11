@@ -1,3 +1,4 @@
+import { Score } from "./components/Score.tsx";
 import { defaultPlanetObject, solarPlanetObject, type ActiveObject } from "./active-destination.ts";
 import { createOperationGate } from "./operation-gate.ts";
 import type { ExoplanetProfile, StarProfile } from "@exora/contracts";
@@ -567,160 +568,162 @@ export const App = () => {
 
   return (
     <ChromeContext value={chrome}>
-      <canvas
-        key={rendererGeneration}
-        data-exora-engine="three"
-        ref={setCanvas}
-        id="render-canvas"
-        aria-label={
-          subject ? `Interactive visualization of ${subject}` : "Celestial object visualization"
-        }
-        tabIndex={0}
-      />
-      <OfflineNotice />
-      <div
-        className={cx("travel-veil")}
-        data-crossing={travelPhase === "crossing" || undefined}
-        aria-hidden="true"
-        style={
-          {
-            "--travel-cross": `${TRAVEL_CROSS_MS}ms`,
-            "--travel-reveal": `${TRAVEL_REVEAL_MS}ms`,
-          } as CSSProperties
-        }
-      />
-      {sceneHostStatus === "context-lost" || sceneHostStatus === "recovering" ? (
-        <RecoveryScreen
-          action="Restart now"
-          detail={
-            sceneHostStatus === "context-lost"
-              ? "The browser paused graphics access. Exora will pick up where it was as soon as the GPU is back."
-              : "Graphics access is back. Exora is rebuilding the current destination."
+      <Score name={subject} departing={travelPhase === "departing"}>
+        <canvas
+          key={rendererGeneration}
+          data-exora-engine="three"
+          ref={setCanvas}
+          id="render-canvas"
+          aria-label={
+            subject ? `Interactive visualization of ${subject}` : "Celestial object visualization"
           }
-          heading={
-            sceneHostStatus === "context-lost" ? "Reconnecting to the GPU" : "Restoring the scene"
+          tabIndex={0}
+        />
+        <OfflineNotice />
+        <div
+          className={cx("travel-veil")}
+          data-crossing={travelPhase === "crossing" || undefined}
+          aria-hidden="true"
+          style={
+            {
+              "--travel-cross": `${TRAVEL_CROSS_MS}ms`,
+              "--travel-reveal": `${TRAVEL_REVEAL_MS}ms`,
+            } as CSSProperties
           }
-          onRetry={restartSceneHost}
-          pending
         />
-      ) : null}
-      {sceneHostStatus === "failed" ? (
-        <RecoveryScreen
-          action="Restart the renderer"
-          detail="The graphics session could not be restored. Restarting keeps this destination selected."
-          heading="The renderer stopped"
-          onRetry={restartSceneHost}
-        />
-      ) : null}
-      {!activeObject ? (
-        <LoadingScreen standalone title="Loading" />
-      ) : activeObject.type === "missing" ? (
-        <RecoveryScreen
-          action={activeObject.retry ? "Retry destination" : "Go to the featured world"}
-          detail={
-            activeObject.detail ??
-            `Exora could not find the ${activeObject.kind} “${activeObject.name}” in its archive, or cannot draw it yet.`
-          }
-          heading="Destination unavailable"
-          onRetry={activeObject.retry ? loadFromLocation : returnHome}
-        />
-      ) : activeObject.type === "black-hole" ? (
-        <Suspense fallback={null}>
-          <BlackHoleExperience
-            key={activeObject.blackHole.id}
-            blackHole={activeObject.blackHole}
-            host={sceneHost}
-            travelPhase={travelPhase}
+        {sceneHostStatus === "context-lost" || sceneHostStatus === "recovering" ? (
+          <RecoveryScreen
+            action="Restart now"
+            detail={
+              sceneHostStatus === "context-lost"
+                ? "The browser paused graphics access. Exora will pick up where it was as soon as the GPU is back."
+                : "Graphics access is back. Exora is rebuilding the current destination."
+            }
+            heading={
+              sceneHostStatus === "context-lost" ? "Reconnecting to the GPU" : "Restoring the scene"
+            }
+            onRetry={restartSceneHost}
+            pending
           />
-        </Suspense>
-      ) : activeObject.type === "region" ? (
-        <Suspense fallback={null}>
-          <RegionExperience
-            key={activeObject.region.id}
-            host={sceneHost}
-            onSelectStar={selectStar}
-            region={activeObject.region}
-            travelPhase={travelPhase}
+        ) : null}
+        {sceneHostStatus === "failed" ? (
+          <RecoveryScreen
+            action="Restart the renderer"
+            detail="The graphics session could not be restored. Restarting keeps this destination selected."
+            heading="The renderer stopped"
+            onRetry={restartSceneHost}
           />
-        </Suspense>
-      ) : activeObject.type === "planet" ? (
-        <PlanetExperience
-          key={activeObject.result.planet.id}
-          host={sceneHost}
-          result={activeObject.result}
-          onSelectHostStar={selectHostStar}
-          onSelectPlanet={selectPlanet}
-          onSelectStar={selectStar}
-          onSelectSystem={selectSystem}
-          recipeOverride={activeObject.recipe ?? null}
-          travelPhase={travelPhase}
-        />
-      ) : activeObject.type === "system" ? (
-        <Suspense fallback={null}>
-          <SystemExperience
-            key={activeObject.result.hostStar}
+        ) : null}
+        {!activeObject ? (
+          <LoadingScreen standalone title="Loading" />
+        ) : activeObject.type === "missing" ? (
+          <RecoveryScreen
+            action={activeObject.retry ? "Retry destination" : "Go to the featured world"}
+            detail={
+              activeObject.detail ??
+              `Exora could not find the ${activeObject.kind} “${activeObject.name}” in its archive, or cannot draw it yet.`
+            }
+            heading="Destination unavailable"
+            onRetry={activeObject.retry ? loadFromLocation : returnHome}
+          />
+        ) : activeObject.type === "black-hole" ? (
+          <Suspense fallback={null}>
+            <BlackHoleExperience
+              key={activeObject.blackHole.id}
+              blackHole={activeObject.blackHole}
+              host={sceneHost}
+              travelPhase={travelPhase}
+            />
+          </Suspense>
+        ) : activeObject.type === "region" ? (
+          <Suspense fallback={null}>
+            <RegionExperience
+              key={activeObject.region.id}
+              host={sceneHost}
+              onSelectStar={selectStar}
+              region={activeObject.region}
+              travelPhase={travelPhase}
+            />
+          </Suspense>
+        ) : activeObject.type === "planet" ? (
+          <PlanetExperience
+            key={activeObject.result.planet.id}
             host={sceneHost}
             result={activeObject.result}
             onSelectHostStar={selectHostStar}
             onSelectPlanet={selectPlanet}
             onSelectStar={selectStar}
-            travelPhase={travelPhase}
-          />
-        </Suspense>
-      ) : (
-        <Suspense fallback={null}>
-          <StarExperience
-            key={activeObject.result.star.id}
-            host={sceneHost}
-            result={activeObject.result}
-            systemHostName={systemHostName}
-            onSelectPlanet={selectPlanet}
             onSelectSystem={selectSystem}
+            recipeOverride={activeObject.recipe ?? null}
             travelPhase={travelPhase}
           />
-        </Suspense>
-      )}
-      {paletteOpen ? (
-        <Suspense fallback={null}>
-          <CommandPalette onClose={closePalette} onSelect={travelFromPalette} />
-        </Suspense>
-      ) : null}
-      {activeTour &&
-      !resolving &&
-      activeObject &&
-      activeObject.type !== "missing" &&
-      !discoverOpen ? (
-        <Suspense fallback={null}>
-          <TourBar
-            active={activeTour}
-            hidden={chromeHidden || travelPhase === "departing" || travelPhase === "crossing"}
-            onExit={exitTour}
-            onStep={(index) => goToTourStep(activeTour.tour.id, index)}
-          />
-        </Suspense>
-      ) : null}
-      {discoverOpen && activeObject && activeObject.type !== "missing" ? (
-        <Suspense fallback={null}>
-          <DiscoverScreen
-            initialForgeMode={
-              activeObject.type === "star"
-                ? "star"
-                : activeObject.type === "black-hole"
-                  ? "black-hole"
-                  : "planet"
-            }
-            onClose={closeDiscover}
-            onGenerateBlackHole={generateBlackHole}
-            onGeneratePlanet={generatePlanet}
-            onGenerateStar={generateStar}
-            onSelectBlackHole={selectBlackHole}
-            onSelectPlanet={selectPlanet}
-            onSelectRegion={selectRegion}
-            onSelectStar={selectStar}
-            onStartTour={(tourId) => goToTourStep(tourId, 0)}
-          />
-        </Suspense>
-      ) : null}
+        ) : activeObject.type === "system" ? (
+          <Suspense fallback={null}>
+            <SystemExperience
+              key={activeObject.result.hostStar}
+              host={sceneHost}
+              result={activeObject.result}
+              onSelectHostStar={selectHostStar}
+              onSelectPlanet={selectPlanet}
+              onSelectStar={selectStar}
+              travelPhase={travelPhase}
+            />
+          </Suspense>
+        ) : (
+          <Suspense fallback={null}>
+            <StarExperience
+              key={activeObject.result.star.id}
+              host={sceneHost}
+              result={activeObject.result}
+              systemHostName={systemHostName}
+              onSelectPlanet={selectPlanet}
+              onSelectSystem={selectSystem}
+              travelPhase={travelPhase}
+            />
+          </Suspense>
+        )}
+        {paletteOpen ? (
+          <Suspense fallback={null}>
+            <CommandPalette onClose={closePalette} onSelect={travelFromPalette} />
+          </Suspense>
+        ) : null}
+        {activeTour &&
+        !resolving &&
+        activeObject &&
+        activeObject.type !== "missing" &&
+        !discoverOpen ? (
+          <Suspense fallback={null}>
+            <TourBar
+              active={activeTour}
+              hidden={chromeHidden || travelPhase === "departing" || travelPhase === "crossing"}
+              onExit={exitTour}
+              onStep={(index) => goToTourStep(activeTour.tour.id, index)}
+            />
+          </Suspense>
+        ) : null}
+        {discoverOpen && activeObject && activeObject.type !== "missing" ? (
+          <Suspense fallback={null}>
+            <DiscoverScreen
+              initialForgeMode={
+                activeObject.type === "star"
+                  ? "star"
+                  : activeObject.type === "black-hole"
+                    ? "black-hole"
+                    : "planet"
+              }
+              onClose={closeDiscover}
+              onGenerateBlackHole={generateBlackHole}
+              onGeneratePlanet={generatePlanet}
+              onGenerateStar={generateStar}
+              onSelectBlackHole={selectBlackHole}
+              onSelectPlanet={selectPlanet}
+              onSelectRegion={selectRegion}
+              onSelectStar={selectStar}
+              onStartTour={(tourId) => goToTourStep(tourId, 0)}
+            />
+          </Suspense>
+        ) : null}
+      </Score>
     </ChromeContext>
   );
 };

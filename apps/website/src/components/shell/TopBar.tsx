@@ -1,3 +1,4 @@
+import { ScoreButton } from "../Score.tsx";
 import { useChrome } from "../../chrome-context.ts";
 import type { ViewerControls, XrStatus } from "../../scene-host.ts";
 import { Button } from "../ui/Button.tsx";
@@ -52,6 +53,7 @@ export const TopBar = ({ host, xrStatus }: TopBarProps) => {
       </button>
 
       <div className={styles["actions"]} data-testid="control-deck">
+        <ScoreButton />
         <Button
           id="open-discover"
           className={styles["explore"]}
