@@ -214,7 +214,7 @@ export async function createPlanetWorld(
         camera.position.set(x, height, z);
         tilt = -Math.atan2(height - base - 1.15, back) + pitch * 0.4;
       } else {
-        vehicle.chassis.localToWorld(camera.position.set(0, 1.42, -0.36));
+        vehicle.chassis.localToWorld(camera.position.set(0, 1.42, -0.59));
         tilt += vehicle.chassis.rotation.x;
       }
       direction.set(
