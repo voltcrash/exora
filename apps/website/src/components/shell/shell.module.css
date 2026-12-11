@@ -484,3 +484,6 @@
     padding: 0;
   }
 }
+.hud:has([aria-label="Flight controls"]) + .hints {
+  bottom: calc(var(--edge) + var(--safe-bottom) + 64px);
+}

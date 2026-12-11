@@ -19,7 +19,8 @@ import { warmDestinations } from "../destination-cache.ts";
 import { compositionFacts, readComposition } from "../composition.ts";
 import { detectionFacts, readDetectionSignal } from "../detection-signal.ts";
 import { nextTransitFact, predictTransits } from "../transit-ephemeris.ts";
-import type { ViewMode } from "../three/planet.ts";
+import { FlightDeck } from "./FlightDeck.tsx";
+import type { FlightControls, PilotMode, ViewMode } from "../three/planet.ts";
 import { readHabitableZone } from "../habitable-zone-reading.ts";
 import { hostStarJumpError, settleHostStarJump, type HostStarJump } from "../host-star-jump.ts";
 import { readProvenance } from "../measurement-provenance.ts";
@@ -154,6 +155,8 @@ export const PlanetExperience = ({
   const [sceneState, setSceneState] = useState<SceneState>("loading");
   const [sceneMode, setSceneMode] = useState<"subsystem" | "world">("world");
   const [subsystem, setSubsystem] = useState<PlanetarySubsystem | null>(null);
+  const [flight, setFlight] = useState<FlightControls | null>(null);
+  const [pilot, setPilot] = useState<PilotMode>("manual");
   const [viewMode, setViewMode] = useState<ViewMode>("orbit");
   const [hostJumpState, setHostJumpState] = useState<HostStarJump>("idle");
   const [systemJumpState, setSystemJumpState] = useState<"idle" | "loading" | "error">("idle");
@@ -230,6 +233,8 @@ export const PlanetExperience = ({
 
     let abandoned = false;
     const generation = new AbortController();
+    setFlight(null);
+    setPilot("manual");
     setSceneState("loading");
     setViewMode(subsystemActive ? "subsystem" : "orbit");
 
@@ -262,6 +267,8 @@ export const PlanetExperience = ({
                     signal: generation.signal,
                     planet,
                     recipe,
+                    onControls: setFlight,
+                    onPilot: setPilot,
                     onViewModeChange: setViewMode,
                     ...(custom ? {} : { onSelectHostStar: () => void openHostStar() }),
                     onFirstFrame: () => {
@@ -742,6 +749,15 @@ export const PlanetExperience = ({
       style={{ "--surface-transition": `${SURFACE_TRANSITION_MS}ms` } as CSSProperties}
       surfaceVeil
       travelPhase={travelPhase}
-    />
+    >
+      {flight && sceneState === "ready" && (
+        <FlightDeck
+          flight={flight}
+          pilot={pilot}
+          mode={viewMode}
+          cloud={recipe.renderer !== "rocky"}
+        />
+      )}
+    </DestinationShell>
   );
 };
