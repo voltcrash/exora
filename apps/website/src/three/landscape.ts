@@ -77,7 +77,9 @@ export function createLandscape(
       : -Infinity;
   const terrainFloor = terrain ? createSurfaceFloor(terrain.data) : () => 0;
   const floorAt = (x: number, z: number) =>
-    Math.max(water, terrainFloor(x, z)) + (cloudDeck ? 10.5 : 0);
+    cloudDeck && terrain
+      ? terrain.data.high + 5 + terrainFloor(x, z) * 0.09
+      : Math.max(water, terrainFloor(x, z));
   const geometry =
     terrain && !cloudDeck
       ? new BufferGeometry()
@@ -99,6 +101,14 @@ export function createLandscape(
         ...UniformsUtils.clone(UniformsLib.lights),
         time,
         contact: { value: contact },
+        wind: {
+          value: new Vector2(
+            Math.cos(geology?.windDirection ?? 0),
+            Math.sin(geology?.windDirection ?? 0),
+          ),
+        },
+        scour: { value: geology?.windStreaks ?? 0 },
+        pitting: { value: geology?.craterDensity ?? 0 },
         cliffScan: { value: texture },
         hasScans: { value: false },
         lavaGlow: { value: geology?.lavaGlow ?? 0 },
