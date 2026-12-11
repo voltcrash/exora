@@ -415,6 +415,7 @@ export const App = () => {
 
   const closeDiscover = useCallback((): void => setDiscoverOpen(false), []);
 
+  const [playingTour, setPlayingTour] = useState<string | null>(null);
   const [tourRevision, setTourRevision] = useState(0);
   const [activeTour, setActiveTour] = useState<ActiveTour | null>(null);
   useEffect(() => {
@@ -469,7 +470,55 @@ export const App = () => {
     },
     [sceneHost, navigation, navigationFailed],
   );
+  useEffect(() => {
+    if (!playingTour) return;
+    const pause = () => setPlayingTour(null);
+    if (
+      overlayOpen ||
+      !activeTour ||
+      activeTour.tour.id !== playingTour ||
+      activeTour.index + 1 >= activeTour.tour.steps.length ||
+      activeObject?.type === "missing"
+    ) {
+      pause();
+      return;
+    }
+    const events = new AbortController();
+    const options = { signal: events.signal };
+    document.addEventListener("visibilitychange", pause, options);
+    window.addEventListener("popstate", pause, options);
+    canvas?.addEventListener("pointerdown", pause, options);
+    document.addEventListener(
+      "click",
+      (event) => {
+        if (event.target instanceof Element && event.target.closest("[data-sheet-no-drag]"))
+          pause();
+      },
+      options,
+    );
+    canvas?.addEventListener("wheel", pause, options);
+    const timer =
+      !resolving && travelPhase === "idle" && sceneHostStatus === "ready"
+        ? window.setTimeout(() => goToTourStep(playingTour, activeTour.index + 1), 14000)
+        : undefined;
+    return () => {
+      events.abort();
+      window.clearTimeout(timer);
+    };
+  }, [
+    playingTour,
+    activeTour,
+    activeObject,
+    canvas,
+    goToTourStep,
+    overlayOpen,
+    resolving,
+    sceneHostStatus,
+    travelPhase,
+  ]);
+
   const exitTour = useCallback((): void => {
+    setPlayingTour(null);
     const parameters = new URLSearchParams(window.location.search);
     parameters.delete("tour");
     parameters.delete("step");
@@ -695,9 +744,14 @@ export const App = () => {
           <Suspense fallback={null}>
             <TourBar
               active={activeTour}
+              playing={playingTour === activeTour.tour.id}
+              onPlayback={() => setPlayingTour(playingTour ? null : activeTour.tour.id)}
               hidden={chromeHidden || travelPhase === "departing" || travelPhase === "crossing"}
               onExit={exitTour}
-              onStep={(index) => goToTourStep(activeTour.tour.id, index)}
+              onStep={(index) => {
+                setPlayingTour(null);
+                goToTourStep(activeTour.tour.id, index);
+              }}
             />
           </Suspense>
         ) : null}
