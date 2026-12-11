@@ -39,6 +39,12 @@ The system diorama is where that discipline is most visible, because a picture o
 
 ![Walking views of the Martian sandstone window, Europa’s ice ridge, Io’s lava channel and an alpine lake on Earth](docs/images/landing-sites.webp)
 
+## Expeditions
+
+Pick Mars, Earth, Europa, Io or Jupiter from the orbit view. Choose **Land** on rocky worlds or **Dive into clouds** on giants. Board a six-wheel rover or a cloud glider, travel 40 metres from the landing point and follow the map home. On touchscreens, hold the drive controls and drag to steer. Enable sound for a destination score and a motor that responds to speed and camera position.
+
+Each landing site is a bounded, procedurally generated interpretation of a world. The local map shows the simulated relief around the vehicle. It does not represent surveyed terrain.
+
 ## Keyboard
 
 | Key                   | Does                                           |
@@ -48,6 +54,9 @@ The system diorama is where that discipline is most visible, because a picture o
 | H                     | Hide or show the interface                     |
 | Esc                   | Close whatever is open                         |
 | Drag, scroll, W A S D | Orbit, zoom or land, and walk on a surface     |
+| V                     | Board or leave the vehicle                     |
+| C                     | Switch between cockpit and chase views         |
+| W / S, A / D          | Drive forward or reverse and steer             |
 | Tab                   | Move between controls; it is never intercepted |
 
 ## Stack
