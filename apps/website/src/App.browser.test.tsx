@@ -472,6 +472,10 @@ test("guided tour controls restore, advance, and exit without replacing the worl
 
   await expect.element(page.getByRole("heading", { level: 1 })).toMatchTextContent("Earth");
   await expect.element(page.getByText("Stop 1 of 8", { exact: true })).toBeVisible();
+  await userEvent.click(page.getByRole("button", { name: "Play tour" }));
+  await expect.element(page.getByRole("button", { name: "Pause tour" })).toBeVisible();
+  document.dispatchEvent(new Event("visibilitychange"));
+  await expect.element(page.getByRole("button", { name: "Play tour" })).toBeVisible();
   await userEvent.click(page.getByRole("button", { name: "Next: Moon" }));
   await expect.element(page.getByRole("heading", { level: 1 })).toMatchTextContent("Moon");
   await expect.element(page.getByText("Stop 2 of 8", { exact: true })).toBeVisible();
