@@ -108,6 +108,7 @@ export const DestinationShell = ({
         <DestinationSheet
           host={chromeHidden || travelling ? null : host}
           inXr={xrStatus === "in-xr"}
+          controls={children}
         >
           <DestinationIdentity {...identity} links={panel.links} />
           <DestinationPanel
@@ -132,8 +133,6 @@ export const DestinationShell = ({
           Show the interface
         </Button>
       </div>
-
-      {children}
 
       <LoadingScreen title={loading.title} />
     </div>

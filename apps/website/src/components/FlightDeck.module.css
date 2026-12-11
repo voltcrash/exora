@@ -1,0 +1,33 @@
+.deck {
+  position: fixed;
+  bottom: calc(var(--edge) + var(--safe-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 5px;
+  background: linear-gradient(120deg, rgb(var(--light-rgb)/0.09), transparent), rgb(7 10 17/0.86);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgb(var(--light-rgb)/0.24);
+  border-radius: 30px;
+  box-shadow:
+    0 12px 36px #0005,
+    inset 0 1px #ffffff0f;
+  pointer-events: auto;
+  white-space: nowrap;
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .deck {
+    left: 56%;
+  }
+}
+@media (max-width: 760px) {
+  .deck {
+    position: absolute;
+    bottom: calc(100% + 12px);
+  }
+  [data-snap="full"] .deck {
+    display: none;
+  }
+}

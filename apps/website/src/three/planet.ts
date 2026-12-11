@@ -23,7 +23,14 @@ import { runTerrainJob } from "../terrain-worker-client.ts";
 import type { Observatory, Observation } from "./observatory.ts";
 
 export type ViewMode = "orbit" | "surface" | "transition" | "subsystem";
+export type PilotMode = "manual" | "flyby" | "approach";
+export interface FlightControls {
+  flyby: () => void;
+  transfer: () => void;
+}
 interface PlanetOptions {
+  onControls?: (controls: FlightControls) => void;
+  onPilot?: (pilot: PilotMode) => void;
   planet: ExoplanetProfile;
   recipe: WorldRecipe;
   signal?: AbortSignal;
@@ -202,7 +209,24 @@ export async function createPlanetWorld(
     pinch = 0;
     onViewModeChange("orbit");
   }
+  let pilot: PilotMode = "manual";
+  let flightTime = 0;
+  let initialRadius = distance;
+  const axis = new Vector3(0, 1, 0);
+  function setPilot(next: PilotMode) {
+    if (pilot === next) return;
+    pilot = next;
+    flightTime = 0;
+    initialRadius = controls.getDistance();
+    options.onPilot?.(pilot);
+  }
+  function manual() {
+    if (pilot === "approach" && controls.getDistance() <= descentDistance)
+      camera.position.setLength(descentDistance * 1.02);
+    setPilot("manual");
+  }
   function beginTransition() {
+    manual();
     if (transitionStart !== null) return;
     if (mode === "orbit") {
       approachDistance = controls.getDistance();
@@ -292,6 +316,26 @@ export async function createPlanetWorld(
       window.addEventListener("keydown", press, events);
       window.addEventListener("keyup", release, events);
       window.addEventListener("blur", blur, events);
+      canvas.addEventListener("pointerdown", manual, events);
+      canvas.addEventListener("wheel", manual, events);
+      options.onControls?.({
+        flyby() {
+          if (mode === "orbit" && !host.isInXr()) setPilot(pilot === "flyby" ? "manual" : "flyby");
+        },
+        transfer() {
+          if (host.isInXr() || transitionStart !== null) return;
+          if (mode === "surface") {
+            beginTransition();
+            return;
+          }
+          if (pilot === "approach") {
+            manual();
+            return;
+          }
+          if (!neutralSurface && !terrainStarted) prepareTerrain();
+          setPilot("approach");
+        },
+      });
       options.onFirstFrame();
     },
     update(delta, _camera, inputDelta = delta) {
@@ -299,6 +343,7 @@ export async function createPlanetWorld(
       globe.update(elapsed, spin);
       if (!attached) return;
       if (host.isInXr()) {
+        manual();
         if (mode === "surface" || transitionStart !== null) {
           transitionStart = null;
           orbit();
@@ -321,6 +366,23 @@ export async function createPlanetWorld(
         else orbit();
       }
       if (mode === "orbit") {
+        flightTime += inputDelta;
+        if (pilot === "flyby") {
+          const speed = 0.14 * Math.min(1, flightTime * 1.4);
+          camera.position.applyAxisAngle(axis, -speed * inputDelta);
+          const radius = distance * (1 + 0.13 * Math.sin(flightTime * 0.28));
+          camera.position.setLength(
+            controls.getDistance() +
+              (radius - controls.getDistance()) * (1 - Math.exp(-inputDelta)),
+          );
+          camera.lookAt(controls.target);
+        }
+        if (pilot === "approach") {
+          const t = delta === 0 ? 1 : Math.min(1, flightTime / 1.25);
+          camera.position.setLength(
+            initialRadius + (descentDistance * 0.99 - initialRadius) * t * t * (3 - 2 * t),
+          );
+        }
         const approach = controls.getDistance();
         if (!neutralSurface && !terrainStarted && approach <= terrainPrepareDistance)
           prepareTerrain();

@@ -301,3 +301,39 @@ test("the Martian window admits walkers through its opening and blocks its stone
     fields.dispose();
   }
 });
+
+test("manual input takes over a flyby and a cancelled descent stays in orbit", async () => {
+  const { host, canvas, close } = observer();
+  const pilot = vi.fn();
+  let flight: import("./three/planet.ts").FlightControls | undefined;
+  try {
+    const planet = HAUMEA;
+    const world = await host.mountWorld(() =>
+      createPlanetWorld(host, {
+        planet,
+        recipe: tuneSolarWorldRecipe(planet, deriveWorldRecipe(planet)),
+        onFirstFrame: vi.fn(),
+        onViewModeChange: vi.fn(),
+        onPilot: pilot,
+        onControls: (controls) => {
+          flight = controls;
+        },
+      }),
+    );
+    await vi.waitFor(() => expect(flight).toBeDefined());
+    const initial = host.camera.position.clone();
+    flight!.flyby();
+    world!.update!(0.4, host.camera, 0.4);
+    expect(initial.distanceTo(host.camera.position)).toBeGreaterThan(0.01);
+    vi.spyOn(canvas, "setPointerCapture").mockImplementation(() => {});
+    canvas.dispatchEvent(new PointerEvent("pointerdown"));
+    expect(pilot).toHaveBeenLastCalledWith("manual");
+    flight!.transfer();
+    world!.update!(0.4, host.camera, 0.4);
+    flight!.transfer();
+    expect(pilot).toHaveBeenLastCalledWith("manual");
+    expect(host.controls.enableRotate).toBe(true);
+  } finally {
+    close();
+  }
+});
