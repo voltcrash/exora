@@ -33,10 +33,12 @@ interface Drag {
  */
 export const DestinationSheet = ({
   children,
+  controls,
   host,
   inXr,
 }: {
   children: ReactNode;
+  controls?: ReactNode;
   host: ViewerControls | null;
   inXr: boolean;
 }) => {
@@ -192,6 +194,7 @@ export const DestinationSheet = ({
       onPointerCancel={onPointerEnd}
       onLostPointerCapture={onPointerEnd}
     >
+      {!inXr && controls}
       <button
         className={styles["sheet-handle"]}
         data-testid="panel-disclosure"
