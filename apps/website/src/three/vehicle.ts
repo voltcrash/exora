@@ -12,7 +12,7 @@ import {
   type BufferGeometry,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import type { Course, DriveState } from "../drive.ts";
+import { topSpeed, type Course, type DriveState } from "../drive.ts";
 
 export function createVehicle(airborne: boolean) {
   const root = new Group();
@@ -74,7 +74,22 @@ export function createVehicle(airborne: boolean) {
   panel(paint, -0.57, 2.29, 0.32, 0.38, 0.18, 0.2);
   panel(lamp, -0.57, 2.29, 0.21, 0.28, 0.06, 0.04);
   panel(dark, 0, 1.105, -1.09, 1.44, 0.17, 0.31);
-  panel(lamp, 0, 1.18, -0.95, 0.44, 0.024, 0.024);
+  panel(dark, 0, 1.215, -1.165, 0.39, 0.078, 0.085, 0.016);
+  const display = new InstancedMesh(new BoxGeometry(0.012, 0.024, 0.006), lamp, 21);
+  const marker = new Object3D();
+  for (let i = 0; i < 21; i++) {
+    marker.position.set((i - 10) * 0.016, 1.226, -1.121);
+    marker.scale.y = i % 5 === 0 ? 1 : 0.65;
+    marker.updateMatrix();
+    display.setMatrixAt(i, marker.matrix);
+  }
+  display.name = "Speed";
+  display.count = 1;
+  chassis.add(display);
+  resources.add(display.geometry);
+  const reverse = panel(red, 0, 1.204, -1.121, 0.12, 0.006, 0.004);
+  reverse.name = "Reverse";
+  reverse.visible = false;
   for (const side of [-1, 1]) {
     panel(dark, side * 0.54, 1.37, -1.2, 0.047, 0.64, 0.06).rotation.x = 0.32;
     panel(trim, side * 0.36, 1.185, -0.95, 0.09, 0.018, 0.025);
@@ -86,7 +101,7 @@ export function createVehicle(airborne: boolean) {
   const cap = new CylinderGeometry(0.115, 0.115, 0.415, 16);
   resources.add(tread);
   const dummy = new Object3D();
-  const instances: InstancedMesh[] = [];
+  const instances: InstancedMesh[] = [display];
   for (const side of [-1, 1]) {
     panel(paint, side * 0.79, 1.36, -0.18, 0.055, 0.66, 0.09);
     panel(trim, side * 0.69, 0.84, 1.58, 0.32, 0.2, 0.1);
@@ -127,6 +142,9 @@ export function createVehicle(airborne: boolean) {
   const point = new Vector3();
   function pose(state: DriveState, course: Course, steer: number) {
     const { x, z, heading, distance } = state;
+    const fraction = Math.abs(state.speed) / topSpeed(airborne, state.speed < 0);
+    display.count = 1 + Math.round(Math.min(1, fraction) * 20);
+    reverse.visible = state.speed < -0.01;
     const c = Math.cos(heading),
       s = Math.sin(heading);
     root.position.set(x, course.floorAt(x, z), z);
