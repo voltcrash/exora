@@ -1,3 +1,4 @@
+import { createSurvey } from "../field-survey.ts";
 import { drive, type DriveView } from "../drive.ts";
 import { createVehicle } from "./vehicle.ts";
 import type { ExoplanetProfile } from "@exora/contracts";
@@ -28,7 +29,14 @@ export type ViewMode = "orbit" | "surface" | "transition" | "subsystem";
 export type PilotMode = "manual" | "flyby" | "approach";
 export interface FlightControls {
   view: (next: DriveView) => void;
-  readout: () => { speed: number; heading: number };
+  height: (x: number, z: number) => number;
+  readout: () => {
+    speed: number;
+    heading: number;
+    x: number;
+    z: number;
+    survey: ReturnType<ReturnType<typeof createSurvey>["record"]>;
+  };
   input: (code: string, down: boolean) => void;
   flyby: () => void;
   transfer: () => void;
@@ -159,6 +167,8 @@ export async function createPlanetWorld(
   let view: DriveView = "walk";
   const airborne = recipe.renderer !== "rocky";
   const driver = { x: 0, z: 0, heading: 0, speed: 0, distance: 0 };
+  let survey = createSurvey(walk.clone());
+  let report = survey.record(walk);
   const held = new Set<string>();
   function changeView(next: DriveView) {
     if (!surface || mode !== "surface" || host.isInXr() || next === view) return;
@@ -178,6 +188,7 @@ export async function createPlanetWorld(
   function look() {
     walk.y = surface!.floorAt(walk.x, walk.z) + SURFACE_EYE_HEIGHT;
     surface!.follow(walk.x, walk.z);
+    report = survey.record(walk);
     surface!.shadow(view === "walk" ? null : driver);
     if (view !== "walk" && vehicle) {
       const steering =
@@ -250,6 +261,8 @@ export async function createPlanetWorld(
     controls.maxDistance = 100;
     const landing = surface.landing;
     walk.set(landing.x, 0, landing.z);
+    survey = createSurvey(landing);
+    report = survey.record(walk);
     yaw = landing.yaw;
     pitch = 0.055;
     look();
@@ -394,7 +407,14 @@ export async function createPlanetWorld(
       canvas.addEventListener("wheel", manual, events);
       options.onControls?.({
         view: changeView,
-        readout: () => ({ speed: driver.speed, heading: driver.heading }),
+        height: (x, z) => surface!.floorAt(x, z),
+        readout: () => ({
+          speed: driver.speed,
+          heading: driver.heading,
+          x: walk.x,
+          z: walk.z,
+          survey: report,
+        }),
         input(code, down) {
           if (down) held.add(code);
           else held.delete(code);
