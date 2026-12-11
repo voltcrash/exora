@@ -1,3 +1,4 @@
+import { motor } from "./motor.ts";
 export function harmony(name: string) {
   let seed = 0;
   for (const character of name) seed = (Math.imul(seed, 31) + character.charCodeAt(0)) >>> 0;
@@ -58,8 +59,13 @@ export function compose(context: BaseAudioContext) {
     voice.start(at);
     voice.stop(at + duration);
   }
+  let engine: ReturnType<typeof motor> | undefined;
   let started = false;
   return {
+    drive(this: void, speed: number | null, airborne: boolean, inside: boolean) {
+      if (speed !== null) engine ??= motor(context, mix);
+      engine?.(speed, airborne, inside);
+    },
     visit(name: string) {
       const notes = harmony(name);
       const now = context.currentTime;

@@ -2,6 +2,9 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { compose } from "../score.ts";
 import { Button } from "./ui/Button.tsx";
 
+const Engine = createContext<ReturnType<typeof compose>["drive"] | null>(null);
+export const useEngine = () => useContext(Engine);
+
 const Control = createContext<ReactNode>(null);
 export const ScoreButton = () => useContext(Control);
 
@@ -33,6 +36,9 @@ export function Score({
   departing: boolean;
   children: ReactNode;
 }) {
+  const [sessionDrive, setSessionDrive] = useState<ReturnType<typeof compose>["drive"] | null>(
+    null,
+  );
   const current = useRef<ReturnType<typeof openScore> | null>(null);
   const [state, setState] = useState<"off" | "on" | "starting" | "failed">("off");
   useEffect(
@@ -52,6 +58,7 @@ export function Score({
     if (current.current) {
       current.current.close();
       current.current = null;
+      setSessionDrive(null);
       setState("off");
       return;
     }
@@ -61,7 +68,10 @@ export function Score({
       setState("starting");
       try {
         await session.context.resume();
-        if (current.current === session) setState("on");
+        if (current.current === session) {
+          setSessionDrive(() => session.music.drive);
+          setState("on");
+        }
       } catch {
         if (current.current !== session) return;
         session.close();
@@ -92,7 +102,7 @@ export function Score({
         />
       }
     >
-      {children}
+      <Engine value={state === "on" ? sessionDrive : null}>{children}</Engine>
     </Control>
   );
 }
