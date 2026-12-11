@@ -11,6 +11,9 @@ export interface Course {
   floorAt: (x: number, z: number) => number;
   blocks: (x: number, z: number, nx: number, nz: number, y: number) => boolean;
 }
+export function topSpeed(airborne: boolean, reverse: boolean) {
+  return reverse ? 3.4 : airborne ? 12 : 7.8;
+}
 export function drive(
   state: DriveState,
   course: Course,
@@ -22,7 +25,7 @@ export function drive(
   const steps = Math.ceil(seconds * 60);
   const dt = seconds / Math.max(1, steps);
   for (let i = 0; i < steps; i++) {
-    const target = throttle * (throttle < 0 ? 3.4 : airborne ? 12 : 7.8);
+    const target = throttle * topSpeed(airborne, throttle < 0);
     const acceleration = throttle === 0 ? 4.6 : state.speed * throttle < 0 ? 8 : 3.5;
     state.speed += Math.max(-acceleration * dt, Math.min(acceleration * dt, target - state.speed));
     state.heading +=
