@@ -32,7 +32,7 @@ test.each(["mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "
           expect(position.min[1]).toBeLessThan(-0.89);
           const triangles = gltf.accessors[primitive.indices]!.count / 3;
           if (small) expect(triangles).toBeLessThan(1100);
-          else expect(triangles).toBeGreaterThan(20000);
+          else expect(triangles).toBeGreaterThan(60000);
         }
       }
     }
