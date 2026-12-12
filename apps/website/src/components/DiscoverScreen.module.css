@@ -1,5 +1,5 @@
 .explore {
-  --rail-width: 196px;
+  --rail-width: 210px;
   --stage-gutter: clamp(20px, 4vw, 56px);
 
   position: fixed;
@@ -69,6 +69,7 @@
     calc(var(--safe-left) + var(--space-3));
   overflow-y: auto;
   border-right: 1px solid var(--hairline);
+  background: linear-gradient(165deg, #122238, #080f1c 68%);
 }
 
 .home {
@@ -124,7 +125,8 @@
 
 .nav-item[aria-current="page"] {
   color: var(--ink);
-  background: var(--fill-active);
+  background: var(--light-wash);
+  box-shadow: inset 3px 0 var(--light);
 }
 
 .nav-icon {
@@ -186,7 +188,7 @@
 .header h1 {
   font-size: var(--text-xl);
   font-stretch: var(--wide);
-  font-weight: 300;
+  font-weight: 520;
   letter-spacing: -0.025em;
   line-height: 1.05;
   text-wrap: balance;
