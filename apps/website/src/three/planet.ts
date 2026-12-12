@@ -1,18 +1,10 @@
+import { globeGeometry } from "./globe-geometry.ts";
 import { createSurvey } from "../field-survey.ts";
 import { drive, type DriveView } from "../drive.ts";
 import { createVehicle } from "./vehicle.ts";
 import type { ExoplanetProfile } from "@exora/contracts";
 import { deriveTidalLocking, type WorldRecipe } from "@exora/worldgen";
-import {
-  Color,
-  Group,
-  Mesh,
-  MeshBasicMaterial,
-  SphereGeometry,
-  SRGBColorSpace,
-  Vector2,
-  Vector3,
-} from "three";
+import { Color, Group, Mesh, MeshBasicMaterial, SRGBColorSpace, Vector2, Vector3 } from "three";
 import { easeAway, SURFACE_SWAP_AT, SURFACE_TRANSITION_MS } from "../travel-transition.ts";
 import { skyViewpointFrom } from "../sky-catalog.ts";
 import { createPlanetGlobe } from "./planet-globe.ts";
@@ -58,7 +50,12 @@ export async function createPlanetWorld(
   options: PlanetOptions,
 ): Promise<Observation> {
   const { planet, recipe, onViewModeChange, signal } = options;
-  const fields = await loadPlanetFields(recipe.renderer === "rocky", [planet]);
+  const fields = await loadPlanetFields(
+    recipe.renderer === "rocky",
+    [planet],
+    false,
+    host.profile.tier === "desktop" && !planet.solarSystem,
+  );
   if (signal?.aborted) {
     fields.dispose();
     signal.throwIfAborted();
@@ -93,7 +90,7 @@ export async function createPlanetWorld(
   const terrainPrepareDistance = distance * 0.96;
   const descentDistance = distance * 0.76;
   const sun = new Mesh(
-    new SphereGeometry(Math.max(0.4, recipe.star.radiusSceneUnits * 0.6), 28, 20),
+    globeGeometry(Math.max(0.4, recipe.star.radiusSceneUnits * 0.6), 28),
     new MeshBasicMaterial({ color: new Color().setRGB(...recipe.star.color, SRGBColorSpace) }),
   );
   sun.position
