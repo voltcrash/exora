@@ -22,8 +22,22 @@ import {
 import { loadPlanetFields } from "./planet-fields.ts";
 import { createPlanetGlobe } from "./planet-globe.ts";
 
-test("Blender fields shade rocky, gas and ice planets with distinct lit surfaces", async () => {
+function checkedRenderer() {
   const renderer = new WebGLRenderer();
+  renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
+    throw new Error(
+      [
+        gl.getProgramInfoLog(program),
+        gl.getShaderInfoLog(vertex),
+        gl.getShaderInfoLog(fragment),
+      ].join("\n"),
+    );
+  };
+  return renderer;
+}
+
+test("Blender fields shade rocky, gas and ice planets with distinct lit surfaces", async () => {
+  const renderer = checkedRenderer();
   renderer.setSize(128, 128, false);
   const gl = renderer.getContext();
   const loader = new TextureLoader();
@@ -80,7 +94,7 @@ test("the eight Solar System GLBs render with mapped surfaces and the source pol
   const profiles = [MERCURY, VENUS, EARTH, MARS, JUPITER, SATURN, URANUS, NEPTUNE];
   const polarRadii = [1, 1, 0.99665, 0.99411, 0.93513, 0.90204, 0.97707, 0.98292];
   const fields = await loadPlanetFields(false, profiles);
-  const renderer = new WebGLRenderer();
+  const renderer = checkedRenderer();
   renderer.setSize(96, 96, false);
   const gl = renderer.getContext();
   const camera = new PerspectiveCamera(40, 1, 0.01, 100);
