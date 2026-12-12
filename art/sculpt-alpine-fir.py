@@ -8,7 +8,7 @@ import bpy
 import numpy as np
 
 
-rng = Random(7701)
+rng = Random(2819)
 size = 384
 atlas = np.zeros((size, size, 4), dtype=np.float32)
 atlas[:, :, :3] = (.17, .25, .135)
@@ -29,31 +29,30 @@ def stroke(a, b, radius, pigment):
     tile[:, :, 3] = np.maximum(tile[:, :, 3], coverage)
 
 
-def shoot(a, b, length, bright):
-    stroke(a, b, 1.45, (.161, .205, .098))
-    dx, dy = np.array(b) - a
-    n = max(.01, np.hypot(dx, dy))
-    for t in np.linspace(.04, 1., 18):
-        u, v = np.array(a) + t * np.array((dx, dy))
+def spray(start, end, span, light):
+    axis = np.subtract(end, start)
+    cross = np.array((-axis[1], axis[0])) / np.linalg.norm(axis)
+    stroke(start, end, 1.45, (.17,.13,.065))
+    for t in np.linspace(.03, .98, 32):
+        base = start + axis*t
         for side in (-1, 1):
-            needle = length * (.28 + .72 * sin(t * pi)) * rng.uniform(.64, 1.18)
-            hue = bright * rng.uniform(.58, 1.39) * (.85 + .23 * t)
-            tip = (u + needle * (.46 * dx + side * dy) / n, v + needle * (.46 * dy - side * dx) / n)
-            stroke((u, v), tip, rng.uniform(.68, 1.35), np.array((.266, .357, .172)) * hue)
+            size = span*(1-.76*t)*rng.uniform(.7,1.22)
+            point = base + side*size*cross + axis*.14
+            tint = np.array((.125,.255,.155))*light*rng.uniform(.7,1.38)
+            stroke(base, point, rng.uniform(.68,1.51), tint)
 
 
-stroke((.50, .04), (.51, .96), 2.6, (.256, .174, .092))
-for side in (-1, 1):
-    for t in np.linspace(.065, .91, 14):
-        reach = (.071 + .29 * max(0, sin((t + .1) * pi)) ** .8) * (1.1 - t * .58) * rng.uniform(.78, 1.08)
-        start = (.5 + .012 * sin(t * 22), t)
-        tip = (start[0] + side * reach, min(.982, t + .11 + .13 * (1 - t)))
-        shoot(start, tip, .019 + .016 * (1 - t), .78 + t * .30)
-        for f in (.43, .72):
-            a = np.array(start) + f * (np.array(tip) - start)
-            b = (a[0] + side * (.054 + .05 * (1 - t)), a[1] + .073 * (1 - t * .5))
-            shoot(a, b, .018, .92 + .12 * t)
-shoot((.5, .84), (.51, .98), .025, 1.16)
+stroke((.5,.01),(.5,.95),2.7,(.21,.12,.06))
+for i in range(17):
+    t = .045+i*.048
+    for side in (-1,1):
+        width = (.11+.25*sin(pi*t))*(1-.5*t)*rng.uniform(.78,1.16)
+        start = np.array((.5,t))
+        tip = np.array((.5+side*width,t+.14))
+        spray(start,tip,.047,.93+t*.44)
+        fork = start*.47+tip*.53
+        spray(fork, fork+np.array((side*.054,.096)), .024,1.35)
+spray(np.array((.5,.74)),(.5,.951),.062,1.54)
 atlas[:10, :10] = (.264, .175, .091, 1)
 
 bpy.ops.object.select_all(action="SELECT")
@@ -74,36 +73,45 @@ def point(x, y, z, tex):
     return len(vertices) - 1
 
 
-ring = []
-for z, radius in [(-.35, .17), (.2, .14), (2., .1), (4.2, .055), (6.18, .012)]:
-    cap = [point(.017 * z + radius * cos(tau * i / 7), radius * sin(tau * i / 7), z, (.011, .011)) for i in range(7)]
-    if ring:
-        faces.extend((ring[i], ring[(i + 1) % 7], cap[(i + 1) % 7], cap[i]) for i in range(7))
-    ring = cap
+def trunk(z):
+    return .004*z*z, .046*sin(z*1.55)
 
-for level in range(18):
-    z = .84 + level * .295 + rng.uniform(-.09, .09)
-    radius = (1.55 * (1 - level / 18.5) ** .84 + .035) * rng.uniform(.78, 1.12)
-    offset = rng.random() * tau
-    arms = rng.randint(6, 10)
-    for arm in range(arms):
-        angle = offset + arm * tau / arms + rng.uniform(-.21, .21)
-        length = radius * rng.uniform(.75, 1.15)
-        broad = length * rng.uniform(.31, .59)
-        sag = rng.uniform(.17, .54)
-        roll = rng.uniform(-.54, .54)
-        previous = []
-        for t in (0, .4, .77, 1):
+
+for j in range(13):
+    z = -.4+j*.57
+    x,y = trunk(z)
+    r = .014+.155*(1-j/12)**1.35
+    for i in range(8):
+        a = tau*i/8
+        v = point(x+r*cos(a), y+r*sin(a), z, (.01,.01))
+        if j:
+            w = j*8+(i+1)%8
+            faces.append((v-8,w-8,w,v))
+
+# Stagger the whorls and turn each branch tip back towards the light.
+for j in range(21):
+    level = j/21
+    arms = 7 if j < 14 else 5
+    for i in range(arms):
+        z = .96 + .25*j + rng.uniform(-.09,.09)
+        x,y = trunk(z)
+        a = tau*i/arms + j*2.4 + rng.uniform(-.19,.19)
+        reach = (1.66*(1-level)**.77+.08)*rng.uniform(.78,1.14)
+        sag = rng.uniform(.34,.66) - level*.68
+        roll = rng.uniform(-.43,.43)
+        rows = []
+        for t in (0,.53,1):
+            along = t*reach
             row = []
-            for across in (-1, 0, 1):
-                width = broad * across
-                h = z + .12 - length * sag * (.81 * t + .36 * sin(t * pi)) - abs(width) * .46 + width * roll
-                row.append(point(.017 * z + length * t * cos(angle) - width * sin(angle),
-                                 length * t * sin(angle) + width * cos(angle), h,
-                                 ((1 + across) * .5, t)))
-            if previous:
-                faces.extend((previous[i], row[i], row[i + 1], previous[i + 1]) for i in (0, 1))
-            previous = row
+            for side in (-1,0,1):
+                width = side*reach*.53
+                h = z - along*sag + reach*(.46*t**3-.24*t) - abs(width)*.54 + roll*width
+                row.append(point(x+along*cos(a)-width*sin(a)+.13*along,
+                                 y+along*sin(a)+width*cos(a),h,((1+side)/2,t)))
+            if rows:
+                for k in (0,1):
+                    faces.append((rows[-1][k],row[k],row[k+1],rows[-1][k+1]))
+            rows.append(row)
 
 data = bpy.data.meshes.new("Fir canopy and trunk")
 data.from_pydata(vertices, [], faces)
@@ -114,7 +122,6 @@ for i, loop in enumerate(data.loops):
 obj = bpy.data.objects.new("Alpine fir", data)
 bpy.context.collection.objects.link(obj)
 mat = bpy.data.materials.new("Fir needles and bark")
-mat.use_nodes = True
 tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
 tex.image = image
 bsdf = mat.node_tree.nodes.get("Principled BSDF")
