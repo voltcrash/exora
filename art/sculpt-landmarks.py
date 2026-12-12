@@ -32,6 +32,12 @@ def write(name, smooth=False):
     bm = bmesh.new()
     bm.from_mesh(mesh)
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    if not smooth:
+        # A narrow broken lip catches grazing sunlight on otherwise flat faces.
+        exposed = [e for e in bm.edges if e.is_manifold and e.calc_face_angle() > .63]
+        bmesh.ops.bevel(bm, geom=exposed, offset=.026, segments=2,
+                        affect="EDGES", clamp_overlap=True)
+        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
     bm.to_mesh(mesh)
     bm.free()
     for polygon in mesh.polygons:
@@ -49,13 +55,13 @@ def arch_section(t):
     x, z = 6.25*cos(a), 5.95*sin(a)
     width = 1.05 + 1.57*cos(a)**2 + .43*sin(5*a+.6)
     row = []
-    for i in range(64):
-        b = tau*i/64
+    for i in range(96):
+        b = tau*i/96
         r = width*cos(b)
         p = Vector((x+r*cos(a)-.17*z, .55*sin(2*a)+(width+.75)*sin(b), z+r*sin(a)))
         grain = noise.fractal(p*.84, 1., 2.2, 4)
         bed = p.z + .13*p.x + .08*sin(p.y*3)
-        cut = .21*sin(4.8*bed) + .065*sin(13*bed) + .29*grain
+        cut = .21*sin(4.8*bed) + .065*sin(13*bed) + .29*grain + .036*noise.noise(p*6)
         p.y += cut*sin(b)
         p.x += cut*cos(a)*cos(b)
         p.z += .25*grain + .36*sin(7*a)
@@ -63,7 +69,7 @@ def arch_section(t):
     return row
 
 
-loft([arch_section(i/176) for i in range(177)])
+loft([arch_section(i/288) for i in range(289)])
 write("sandstone-window", True)
 
 for i in range(42):
