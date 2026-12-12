@@ -1,3 +1,4 @@
+import { browserRenderQuality } from "../render-quality.ts";
 import { addLimb } from "./limb.ts";
 import type { ExoplanetProfile } from "@exora/contracts";
 import type { WorldRecipe } from "@exora/worldgen";
@@ -52,11 +53,13 @@ export async function loadSolarModels(profiles: readonly ExoplanetProfile[], ove
       });
     }
   };
+  const mobile = !overview && names.size > 0 && browserRenderQuality().tier === "mobile";
   const loader = new GLTFLoader();
   const results = await Promise.allSettled(
     [...names].map(async (name) => {
+      const compact = mobile && ["earth", "jupiter", "saturn"].includes(name);
       const { scene } = await loader.loadAsync(
-        `/models/planets/${name}${overview ? "-small" : ""}.glb`,
+        `/models/planets/${name}${overview ? "-small" : compact ? "-mobile" : ""}.glb`,
       );
       scene.name = name;
       models.set(name, scene);
@@ -113,7 +116,8 @@ export function createSolarGlobe(recipe: WorldRecipe, model: Group, drawRings: b
           vec3 t = a*duv1.x+b*duv2.x, v = a*duv1.y+b*duv2.y;
           float scale = inversesqrt(max(1.e-20,max(dot(t,t),dot(v,v))));
           vec3 bump = texture2D(relief,coord).xyz*2.-1.;
-          normal = normalize(normal*bump.z + scale*(t*bump.x+v*bump.y));
+          // glTF UVs run downward, reversing the bitangent.
+          normal = normalize(normal*bump.z + scale*(t*bump.x-v*bump.y));
           #endif
           float incidence = dot(normal, sun);
           float light = ${ring ? ".35 + .65 * abs(incidence)" : ".045 + .955 * max(incidence, 0.)"};
