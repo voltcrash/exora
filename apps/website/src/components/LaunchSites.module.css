@@ -3,7 +3,7 @@
   top: calc(var(--edge) + var(--safe-top) + 72px);
   left: calc(var(--edge) + var(--safe-left) + 8px);
   display: grid;
-  gap: 4px;
+  gap: 3px;
   pointer-events: auto;
 }
 .sites p {
@@ -27,10 +27,10 @@
   align-items: center;
   gap: 13px;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   background: none;
-  width: 162px;
-  padding: 6px;
+  width: 174px;
+  padding: 6px 8px;
   text-align: left;
   color: var(--ink);
   font-weight: 500;
@@ -48,16 +48,19 @@
 }
 .sites button:hover,
 .sites button[aria-current] {
-  background: var(--fill);
+  background: var(--light-wash);
   border-color: var(--hairline);
 }
 .sites button[aria-current] {
   color: var(--light);
+  opacity: 1;
 }
 .sites i {
   position: relative;
-  width: 32px;
-  height: 32px;
+  --visual-size: 36px;
+  flex: none;
+  width: var(--visual-size);
+  height: var(--visual-size);
   border-radius: 50%;
   box-shadow:
     inset 2px 1px 3px #ffffff67,
@@ -75,40 +78,12 @@
 .sites button[aria-current] i::after {
   border-color: var(--light);
 }
-.sites [data-world="Earth"] i {
-  background:
-    radial-gradient(ellipse at 40% 12%, #e5f2f9, transparent 32%),
-    radial-gradient(ellipse at 32% 52%, #939a65 11%, transparent 19%),
-    radial-gradient(ellipse at 48% 69%, #577e58 13%, transparent 23%),
-    repeating-linear-gradient(21deg, #358acc 0 3px, #94cbea 5px, #2e609b 7px);
-}
-.sites [data-world="Mars"] i {
-  background:
-    radial-gradient(ellipse at 60% 54%, #743525 4%, transparent 35%),
-    radial-gradient(ellipse at 25% 32%, #ffbe85, #cb673d 57%, #79352b);
-}
-.sites [data-world="Europa"] i {
-  background:
-    repeating-linear-gradient(37deg, transparent 0 7px, #83523799 8px, transparent 9px),
-    repeating-linear-gradient(117deg, #d0c0ad 0 4px, #96989f 5px, #d9dce1 7px);
-}
-.sites [data-world="Io"] i {
-  background:
-    radial-gradient(circle at 30% 40%, #462329 3%, #d25c26 6%, transparent 14%),
-    radial-gradient(circle at 60% 63%, #2d211d 5%, transparent 11%),
-    radial-gradient(circle at 40% 8%, #fff0ad, #d2a733 55%, #984521);
-}
-.sites [data-world="Jupiter"] i {
-  background:
-    radial-gradient(ellipse at 43% 65%, #a55033 6%, #ffc893 9%, transparent 14%),
-    repeating-linear-gradient(8deg, #bf8e68 0 3px, #ece1c7 4px 6px, #9a5738 7px 8px);
-}
 @media (prefers-reduced-motion: no-preference) {
   .sites button:enabled:hover i {
     transform: scale(1.13) rotate(-12deg);
   }
 }
-@media (max-height: 700px) and (min-width: 761px) {
+@media (max-height: 740px) and (min-width: 761px) {
   .sites {
     display: flex;
     gap: 8px;
@@ -118,6 +93,8 @@
     display: none;
   }
   .sites button {
+    padding-inline: 2px;
+    min-width: 0;
     flex-direction: column;
     width: 52px;
     gap: 6px;
@@ -143,6 +120,8 @@
     display: none;
   }
   .sites button {
+    padding-inline: 2px;
+    min-width: 0;
     flex-direction: column;
     flex: 1;
     width: auto;
