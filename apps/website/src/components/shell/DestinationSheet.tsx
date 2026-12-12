@@ -71,16 +71,24 @@ export const DestinationSheet = ({
     const measure = (): void => {
       const end = scroller.querySelector<HTMLElement>("[data-sheet-peek-end]");
       if (!end) return;
-      if (scroller.scrollTop !== 0) return;
-      const peek = end.getBoundingClientRect().bottom - sheet.getBoundingClientRect().top + 18;
+
+      const short = window.innerHeight <= 480;
+      const boundary = short ? (scroller.querySelector("h1") ?? end) : end;
+      const peek =
+        boundary.getBoundingClientRect().bottom -
+        sheet.getBoundingClientRect().top +
+        scroller.scrollTop +
+        12;
       if (peek <= 0) return;
       sheet.style.setProperty("--sheet-peek", `${String(Math.round(peek))}px`);
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(scroller);
+    const header = scroller.querySelector("[data-sheet-grip]");
+    if (header) observer.observe(header);
     return () => observer.disconnect();
-  }, []);
+  }, [children]);
 
   useEffect(() => {
     if (snap === "peek") scrollRef.current?.scrollTo({ top: 0 });
@@ -93,7 +101,11 @@ export const DestinationSheet = ({
       : 170;
     const viewport = window.innerHeight;
     const full = sheet ? Number.parseFloat(getComputedStyle(sheet).maxHeight) : viewport - 72;
-    return { full, half: Math.min(full, viewport * 0.56), peek: Math.min(full, peek) };
+    return {
+      full,
+      half: Math.min(full, viewport * 0.56),
+      peek: Math.min(full, viewport * (viewport <= 480 ? 0.32 : 0.42), peek),
+    };
   }, []);
 
   useEffect(() => {
