@@ -1,3 +1,4 @@
+import { loadSolarModels } from "./three/solar-planet-models.ts";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { deriveWorldRecipe } from "@exora/worldgen";
 import {
@@ -24,6 +25,8 @@ import {
   MARS,
   NEPTUNE,
   SATURN,
+  URANUS,
+  VENUS,
   SOLAR_SYSTEM_PLANETS,
   SUN,
   tuneSolarWorldRecipe,
@@ -219,3 +222,37 @@ test("system worlds follow their orbits, accept ephemeris dates, and dispatch bo
   world.dispose();
   expect(release).toHaveBeenCalledOnce();
 });
+
+test("mobile close-ups avoid 4K planet maps", async () => {
+  vi.stubGlobal("navigator", { userAgent: "Mobile", hardwareConcurrency: 8 });
+  const load = vi.spyOn(GLTFLoader.prototype, "loadAsync");
+  const solar = await loadSolarModels([EARTH, JUPITER, SATURN], false);
+  try {
+    for (const name of ["earth", "jupiter", "saturn"])
+      expect(load).toHaveBeenCalledWith(`/models/planets/${name}-mobile.glb`);
+  } finally {
+    solar.dispose();
+  }
+});
+
+test.each([true, false])(
+  "equal-area maps keep texture rows aligned with polar height (overview %s)",
+  async (overview) => {
+    const solar = await loadSolarModels([VENUS, URANUS, NEPTUNE], overview);
+    try {
+      for (const model of solar.models.values()) {
+        const body = model.getObjectByName("Body") as Mesh;
+        const position = body.geometry.getAttribute("position"),
+          uv = body.geometry.getAttribute("uv");
+        body.geometry.computeBoundingBox();
+        const polar = body.geometry.boundingBox!.max.y;
+        let error = 0;
+        for (let i = 0; i < position.count; i++)
+          error = Math.max(error, Math.abs(position.getY(i) / polar - (1 - 2 * uv.getY(i))));
+        expect(error).toBeLessThan(0.00001);
+      }
+    } finally {
+      solar.dispose();
+    }
+  },
+);
