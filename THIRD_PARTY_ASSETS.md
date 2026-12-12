@@ -230,7 +230,9 @@ use the subsystem catalog's radial boundaries and illustrative opacities.
 
 Regenerate the models and portraits with
 `blender -b --python-exit-code 1 -P art/model-solar-planets.py -- /path/to/source-cache`.
-The script extracts only image bytes from the checked-in full-size GLBs before rebuilding them. NASA's
+The script downloads the NASA GLBs into the cache and reads only image bytes.
+Earth, Jupiter and Saturn use 4096-wide color maps. Earth and Mars also carry
+the source normal maps for directional surface relief. NASA's
 [media usage guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/) apply.
 
 ## Original Blender surface fields

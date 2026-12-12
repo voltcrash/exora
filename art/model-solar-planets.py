@@ -8,6 +8,7 @@ import sys
 import bpy
 import numpy as np
 from mathutils import Vector
+from urllib.request import urlretrieve
 
 public = Path(__file__).resolve().parents[1] / "apps/website/public"
 models = public / "models/planets"
@@ -28,15 +29,45 @@ tile = 384
 portraits = np.zeros((tile, tile * len(planets), 4), dtype=np.float32)
 
 
+base = "https://assets.science.nasa.gov/content/dam/science/psd/"
+assets = {
+    "mercury": "Mercury_1_4878",
+    "venus": "Venus_1_12103",
+    "earth": "EarthClouds_1_12756",
+    "mars": "24881_Mars_1_6792",
+    "jupiter": "Jupiter_1_142984",
+    "saturn": "Saturn_1_120536",
+    "uranus": "Uranus_1_51118",
+    "neptune": "Neptune_1_49528",
+}
+
+
 def maps(name):
-    data = (models / f"{name}.glb").read_bytes()
+    source = cache / f"{name}.glb"
+    if not source.exists():
+        folder = "mars/resources/gltf_files/" if name == "mars" else f"solar/2023/09/{name[0]}/"
+        urlretrieve(base + folder + assets[name] + ".glb", source)
+    data = source.read_bytes()
     size = struct.unpack_from("<I", data, 12)[0]
     manifest = json.loads(data[20:20 + size])
     for image in manifest["images"]:
         view = manifest["bufferViews"][image["bufferView"]]
         start = 28 + size + view.get("byteOffset", 0)
-        path = cache / (name + (".png" if image["mimeType"] == "image/png" else ".jpg"))
-        path.write_bytes(data[start:start + view["byteLength"]])
+        label = image["name"]
+        raw = cache / f"{name}-{image['bufferView']}.png"
+        raw.write_bytes(data[start:start + view["byteLength"]])
+        normal = "_norm" in label
+        ring = "rings" in label
+        texture = bpy.data.images.load(str(raw))
+        if normal:
+            texture.colorspace_settings.name = "Non-Color"
+        suffix = "-normal.jpg" if normal else ".png" if ring else ".jpg"
+        if not texture.size[0]:
+            raise ValueError(f"Unreadable texture: {raw}")
+        texture.file_format = "PNG" if ring else "JPEG"
+        texture.filepath_raw = str(cache / (name + suffix))
+        texture.save()
+        bpy.data.images.remove(texture)
 
 
 def surface(label, path, small):
@@ -59,6 +90,13 @@ def surface(label, path, small):
     tree.links.new(tex.outputs["Color"], shader.inputs["Base Color"])
     if label == "Rings":
         tree.links.new(tex.outputs["Alpha"], shader.inputs["Alpha"])
+    if not small and label == "Body" and path.stem in ("earth", "mars"):
+        relief = tree.nodes.new("ShaderNodeTexImage")
+        relief.image = bpy.data.images.load(str(cache / (path.stem + "-normal.jpg")))
+        relief.image.colorspace_settings.name = "Non-Color"
+        bump = tree.nodes.new("ShaderNodeNormalMap")
+        tree.links.new(relief.outputs["Color"], bump.inputs["Color"])
+        tree.links.new(bump.outputs["Normal"], shader.inputs["Normal"])
     return mesh
 
 
@@ -124,7 +162,7 @@ for index, (name, polar, tilt, turn) in enumerate(planets):
     for small in (True, False):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         body = surface("Body", cache / f"{name}.jpg", small)
-        n = 8 if small else 48
+        n = 8 if small else 72
         if name in ("venus", "uranus", "neptune"):
             patches = [(4*n, 2*n, longitude)]
         else:
