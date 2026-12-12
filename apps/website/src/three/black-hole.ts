@@ -1,13 +1,5 @@
-import {
-  BackSide,
-  Color,
-  Group,
-  Mesh,
-  RepeatWrapping,
-  ShaderMaterial,
-  SphereGeometry,
-  TextureLoader,
-} from "three";
+import { globeGeometry } from "./globe-geometry.ts";
+import { BackSide, Color, Group, Mesh, RepeatWrapping, ShaderMaterial, TextureLoader } from "three";
 import type { BlackHoleProfile } from "../black-holes.ts";
 import type { Observation, Observatory } from "./observatory.ts";
 import fragmentShader from "./accretion.frag?raw";
@@ -16,11 +8,13 @@ export async function createBlackHoleWorld(
   host: Observatory,
   { blackHole, onFirstFrame }: { blackHole: BlackHoleProfile; onFirstFrame: () => void },
 ): Promise<Observation> {
-  const map = await new TextureLoader().loadAsync("/textures/fields/accretion.png");
+  const map = await new TextureLoader().loadAsync(
+    `/textures/fields/${host.profile.tier === "desktop" ? "2k/" : ""}accretion.png`,
+  );
   map.wrapS = RepeatWrapping;
   const { diskHueDegrees, diskTiltDegrees, diskActivity, jetStrength, seed } = blackHole.visual;
   const root = new Group();
-  const geometry = new SphereGeometry(12, 44, 30);
+  const geometry = globeGeometry(12, 44);
   const material = new ShaderMaterial({
     side: BackSide,
     depthWrite: false,
