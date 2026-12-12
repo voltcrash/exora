@@ -1,5 +1,6 @@
 import type { ExoplanetProfile } from "@exora/contracts";
 import { useEffect, useRef, useState } from "react";
+import { CatalogPortrait } from "./CatalogVisual.tsx";
 import styles from "./LaunchSites.module.css";
 
 const sites = [
@@ -56,7 +57,9 @@ export function LaunchSites({
           disabled={current === name || status === "loading"}
           onClick={() => void travel(name)}
         >
-          <i aria-hidden="true" />
+          <i aria-hidden="true">
+            <CatalogPortrait name={name} scale={1.15} />
+          </i>
           <span>
             {name}
             <small>{label}</small>

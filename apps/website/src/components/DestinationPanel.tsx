@@ -1,5 +1,5 @@
 import type { ViewerControls } from "../scene-host.ts";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, useRef, useLayoutEffect } from "react";
 import type { DestinationPanelModel, PanelBlock } from "../destination-panel.ts";
 import { readable, readableUnit } from "../readable.ts";
 import { bindStyles } from "../styles/bind-styles.ts";
@@ -125,6 +125,14 @@ export const DestinationPanel = ({ host, model, summary, note }: DestinationPane
   useEffect(() => {
     if (requested && !tabs.some((tab) => tab.id === requested)) setRequested("");
   }, [requested, tabs]);
+  const drawer = useRef<HTMLDivElement>(null);
+  const previousTab = useRef(active?.id);
+  useLayoutEffect(() => {
+    if (previousTab.current !== active?.id && requested === active?.id) {
+      drawer.current?.scrollIntoView({ block: "start", inline: "nearest" });
+    }
+    previousTab.current = active?.id;
+  }, [requested, active?.id]);
   const tabList = useTabList({
     label: `${model.title} sections`,
     list: "destination",
@@ -174,7 +182,7 @@ export const DestinationPanel = ({ host, model, summary, note }: DestinationPane
         </button>
         <ShareButton />
       </div>
-      <div className={cx("panel-drawer")} id={drawerId} data-testid="panel-drawer">
+      <div ref={drawer} className={cx("panel-drawer")} id={drawerId} data-testid="panel-drawer">
         {tabbed ? (
           <TabBar
             api={tabList}
@@ -185,6 +193,7 @@ export const DestinationPanel = ({ host, model, summary, note }: DestinationPane
 
         {active ? (
           <div
+            key={active.id}
             className={cx("panel-body")}
             data-testid="panel-body"
             {...(tabbed ? tabList.panelProps(active.id) : {})}

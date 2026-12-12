@@ -1468,3 +1468,24 @@ test("an expedition launches a local world and marks the current site", async ()
   await expect.element(page.getByRole("button", { name: /Fly to Mars/ })).toBeDisabled();
   expect(window.location.search).toBe("?planet=Mars");
 });
+
+test("switching reading tabs starts at the top of the new section", async () => {
+  stubArchive();
+  mountApp("?star=Sun");
+  await expect.element(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await openPanelSection("Worlds");
+  const body = () => document.querySelector<HTMLElement>('[data-testid="panel-body"]')!;
+  const scroller =
+    window.innerWidth <= 760 ? document.getElementById("destination-sheet-content")! : body();
+  scroller.scrollTop = scroller.scrollHeight;
+  expect(scroller.scrollTop).toBeGreaterThan(0);
+  await openPanelSection("Record");
+  await openPanelSection("Worlds");
+  expect(body().scrollTop).toBe(0);
+  if (window.innerWidth <= 760) {
+    const tabs = document.querySelector<HTMLElement>('[data-testid="panel-drawer"]')!;
+    await expect
+      .poll(() => Math.abs(tabs.getBoundingClientRect().top - scroller.getBoundingClientRect().top))
+      .toBeLessThan(2);
+  }
+});
