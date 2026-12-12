@@ -185,6 +185,7 @@ export const DestinationPanel = ({ host, model, summary, note }: DestinationPane
 
         {active ? (
           <div
+            key={active.id}
             className={cx("panel-body")}
             data-testid="panel-body"
             {...(tabbed ? tabList.panelProps(active.id) : {})}
