@@ -312,7 +312,7 @@ export const CommandPalette = ({ onClose, onSelect }: CommandPaletteProps) => {
             aria-expanded={flat.length > 0}
             aria-activedescendant={activeEntry ? `${listId}-${activeEntry.id}` : undefined}
             aria-label="Go anywhere"
-            placeholder="Search planets, stars, black holes"
+            placeholder="Find a destination"
             spellCheck={false}
             autoComplete="off"
             value={query}
