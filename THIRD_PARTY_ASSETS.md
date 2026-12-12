@@ -209,8 +209,9 @@ The row corrected by Nancy G. Roman on 1999-12-30 (#229) is included as distribu
 
 ## Solar System planet models
 
-The eight orbit globes use NASA planetary visualizations. Exora refits the mapped meshes to
-their source ellipsoids in Blender, preserves the source UVs, and renders the eight catalog
+The eight orbit globes use NASA color maps on original Blender geometry. Five use
+six equiangular patches and three use longitude grids. Both resolutions are built
+independently with ellipsoid normals. Blender renders the eight catalog
 portraits in `textures/solar-planets.webp` from the exported geometry and materials.
 The atmospheric maps depict representative cloud patterns and colors. They are static
 visualizations. Saturn uses the source ring texture. The faint rings of the other giants
@@ -229,7 +230,13 @@ use the subsystem catalog's radial boundaries and illustrative opacities.
 
 Regenerate the models and portraits with
 `blender -b --python-exit-code 1 -P art/model-solar-planets.py -- /path/to/source-cache`.
-The script downloads the source GLBs on first use. NASA's
+The script downloads the NASA GLBs into the cache and reads only image bytes.
+Earth, Jupiter and Saturn use 4096-wide color maps. Earth and Mars also carry
+the source normal maps for directional surface relief.
+
+The mobile exports `models/planets/earth-mobile.glb`, `models/planets/jupiter-mobile.glb`
+and `models/planets/saturn-mobile.glb` use the same NASA sources at 2048 pixels wide
+and omit the extra 4K relief texture on Earth. NASA's
 [media usage guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/) apply.
 
 ## Original Blender surface fields

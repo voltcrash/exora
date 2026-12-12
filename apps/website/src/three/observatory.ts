@@ -9,7 +9,7 @@ import {
   type Object3D,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { adaptHardwareScaling, deriveRenderQuality } from "../render-quality.ts";
+import { adaptHardwareScaling, browserRenderQuality } from "../render-quality.ts";
 import {
   transitionRendererStatus,
   type RendererEvent,
@@ -36,14 +36,7 @@ export interface Observation {
 }
 
 export function createObservatory(canvas: HTMLCanvasElement) {
-  const profile = deriveRenderQuality({
-    userAgent: navigator.userAgent,
-    hardwareConcurrency: navigator.hardwareConcurrency,
-    pixelRatio: window.devicePixelRatio,
-    ...("deviceMemory" in navigator && typeof navigator.deviceMemory === "number"
-      ? { deviceMemory: navigator.deviceMemory }
-      : {}),
-  });
+  const profile = browserRenderQuality();
   const renderer = new WebGLRenderer({
     canvas,
     alpha: true,

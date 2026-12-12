@@ -114,3 +114,14 @@ export const shaderDefines = (profile: RenderQualityProfile): string[] => [
   ...(profile.surfaceMicrodetail ? ["#define SURFACE_MICRODETAIL"] : []),
   ...(profile.secondaryCloudDetail ? ["#define CLOUD_DETAIL"] : []),
 ];
+
+export function browserRenderQuality() {
+  return deriveRenderQuality({
+    userAgent: navigator.userAgent,
+    hardwareConcurrency: navigator.hardwareConcurrency,
+    pixelRatio: globalThis.devicePixelRatio,
+    ...("deviceMemory" in navigator && typeof navigator.deviceMemory === "number"
+      ? { deviceMemory: navigator.deviceMemory }
+      : {}),
+  });
+}
