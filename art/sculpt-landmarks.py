@@ -1,156 +1,98 @@
-"""Build the walk-through sandstone window, pressure ice and exposed basalt in Blender."""
-from math import cos, exp, pi, sin, tau
+"""blender -b --python-exit-code 1 -P art/sculpt-landmarks.py"""
+from math import sin, cos, pi, tau, exp
 from pathlib import Path
 from random import Random
 
 import bpy
+import bmesh
 from mathutils import Vector, noise
 
 out = Path(__file__).resolve().parents[1] / "apps/website/public/models"
-bpy.ops.object.select_all(action="SELECT")
-bpy.ops.object.delete()
-rng = Random(4181)
+rng = Random(638)
+vertices, faces = [], []
 
 
-def mesh(name, verts, faces, smooth=False):
-    data = bpy.data.meshes.new(name)
-    data.from_pydata(verts, [], faces)
-    data.update()
-    obj = bpy.data.objects.new(name, data)
-    bpy.context.collection.objects.link(obj)
-    for face in data.polygons:
-        face.use_smooth = smooth
-    return obj
+def loft(rows):
+    first = len(vertices)
+    n = len(rows[0])
+    for j, row in enumerate(rows):
+        start = len(vertices)
+        vertices.extend(row)
+        if j:
+            for i in range(n):
+                a, b = start + i, start + (i + 1) % n
+                faces.append((a-n, b-n, b, a))
+    faces.extend([tuple(range(first, first+n)), tuple(range(start, start+n))])
 
 
-def export(name, objects):
-    bpy.ops.object.select_all(action="DESELECT")
-    for obj in objects:
-        obj.select_set(True)
-    bpy.context.view_layer.objects.active = objects[0]
-    if len(objects) > 1:
-        bpy.ops.object.join()
-    bpy.ops.export_scene.gltf(filepath=str(out / f"{name}.glb"), use_selection=True,
-                              export_format="GLB", export_animations=False, export_texcoords=False)
-
-
-def signed_power(x, p):
-    return (1 if x >= 0 else -1) * abs(x) ** p
-
-
-verts, faces = [], []
-around, across = 152, 48
-for i in range(around):
-    a = tau * i / around
-    u, v = cos(a), sin(a)
-    for j in range(across):
-        b = tau * j / across
-        t = (1 + signed_power(cos(b), .67)) / 2
-        inner_x = 3.8 * u - .58 * v + .42
-        inner_z = 3.5 * v + 1.05 - .44 * u
-        outer_x = 8.9 * signed_power(u, .82) - .87 * v
-        crown = 5.2 + 1.8 * exp(-((u + .64) / .19) ** 2) - .65 * exp(-((u - .1) / .26) ** 2)
-        outer_z = 1.9 + crown * signed_power(v, .81) - .68 * u
-        x = inner_x + (outer_x - inner_x) * t
-        z = inner_z + (outer_z - inner_z) * t
-        y = signed_power(sin(b), .67) * (1.24 + 1.47 * abs(u) + .34 * sin(a * 4)) + .076 * x
-        p = Vector((x, y, z))
-        erosion = noise.fractal(p * .82, 1.04, 2.08, 4)
-        bedding = .14 * sin(5.2 * (z + .12 * x) + .9 * erosion) + .18 * erosion
-        x += .28 * noise.noise(p * .44) + u * cos(b) * bedding
-        y += signed_power(sin(b), .7) * (bedding + .48 * noise.noise(p * .43))
-        z += .39 * erosion + .35 * noise.noise(p * .46)
-        verts.append((x, y, z))
-        p0, p1 = i * across + j, ((i + 1) % around) * across + j
-        faces.append((p0, i * across + (j + 1) % across,
-                      ((i + 1) % around) * across + (j + 1) % across, p1))
-arch = mesh("Wind-cut window", verts, faces, True)
-# The sweep follows the tunnel from the outer crown toward the observer.
-import bmesh
-bm = bmesh.new()
-bm.from_mesh(arch.data)
-bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-bm.to_mesh(arch.data)
-bm.free()
-export("sandstone-window", [arch])
-
-
-def basalt_prism(x, y, height):
-    width, depth, sides = .9, .85, 6
-    verts, faces = [], []
-    tilt_x = rng.uniform(-.13, .05)
-    tilt_y = -.08
-    tip = [rng.uniform(-.12, .13) for _ in range(sides)]
-    angle = rng.uniform(-.25, .25)
-    outline = [rng.uniform(.75, 1.08) for _ in range(sides)]
-    for level, widen in [(-.37, 1.11), (.12, 1), (.73, .90), (1, .93)]:
-        for i in range(sides):
-            a = tau * i / sides + angle
-            h = height * (level + tip[i] * (.94 if level == 1 else .14))
-            scale = outline[i] * widen * rng.uniform(.97, 1.03)
-            verts.append((x + width * cos(a) * scale + h * tilt_x,
-                          y + depth * sin(a) * scale + h * tilt_y, h))
-    faces.append(tuple(reversed(range(sides))))
-    for ring in range(3):
-        for i in range(sides):
-            a, b = ring * sides + i, ring * sides + (i + 1) % sides
-            faces.append((a, b, b + sides, a + sides))
-    faces.append(tuple(range(3 * sides, 4 * sides)))
-    obj = mesh("Cooling joint", verts, faces)
-    bevel = obj.modifiers.new("Chipped edges", "BEVEL")
-    bevel.width = min(width, depth) * .085
-    bevel.segments = 1
-    bpy.context.view_layer.objects.active = obj
-    bpy.ops.object.modifier_apply(modifier=bevel.name)
-    return obj
-
-
-def pressure_plate(index):
-    x, y = rng.uniform(-9, 9), rng.uniform(-2.7, 2.7)
-    ridge = exp(-((x + 1.7) / 5.3) ** 2)
-    span = rng.uniform(1.5, 4.1)
-    length = (2.2 + ridge * 3.9) * rng.uniform(.67, 1.12)
-    angle = rng.uniform(.38, 1.26) * (-1 if index % 4 == 0 else 1)
-    bearing = rng.uniform(-.81, .81) + (pi if index % 3 == 0 else 0)
-    thickness = rng.uniform(.32, .89)
-    outline = [(-.85, -.22), (-1, .37), (-.81, .88), (-.14, 1.05), (.54, .93),
-               (.92, .68), (1, .28), (.62, -.18)]
-    verts = []
-    rim = [(across * span * rng.uniform(.85, 1.12), up * length * rng.uniform(.82, 1.15))
-           for across, up in outline]
-    for face in (0, 1):
-        for across, up in rim:
-            depth = up * cos(angle) - face * thickness * sin(angle)
-            h = up * sin(abs(angle)) + face * thickness * cos(angle)
-            verts.append((x + across * cos(bearing) - depth * sin(bearing),
-                          y + x * .24 + across * sin(bearing) + depth * cos(bearing),
-                          h - .32 + rng.uniform(-.12, .12)))
-    n = len(rim)
-    faces = [tuple(range(n)), tuple(reversed(range(n, n * 2)))]
-    faces.extend((i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n))
-    obj = mesh("Rafted ice sheet", verts, faces)
+def write(name, smooth=False):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(vertices, [], faces)
     bm = bmesh.new()
-    bm.from_mesh(obj.data)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(obj.data)
+    bm.from_mesh(mesh)
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    bm.to_mesh(mesh)
     bm.free()
-    bevel = obj.modifiers.new("Fractured lip", "BEVEL")
-    bevel.width = thickness * .16
-    bevel.segments = 1
-    bpy.context.view_layer.objects.active = obj
-    bpy.ops.object.modifier_apply(modifier=bevel.name)
-    return obj
+    for polygon in mesh.polygons:
+        polygon.use_smooth = smooth
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    bpy.ops.export_scene.gltf(filepath=str(out / (name + ".glb")), export_animations=False)
+    vertices.clear()
+    faces.clear()
 
 
-plates = [pressure_plate(i) for i in range(24)]
-export("pressure-ice", plates)
+def arch_section(t):
+    # The two feet extend below grade, leaving a continuous open floor.
+    a = pi * (1.26*t - .13)
+    x, z = 6.25*cos(a), 5.95*sin(a)
+    width = 1.05 + 1.57*cos(a)**2 + .43*sin(5*a+.6)
+    row = []
+    for i in range(64):
+        b = tau*i/64
+        r = width*cos(b)
+        p = Vector((x+r*cos(a)-.17*z, .55*sin(2*a)+(width+.75)*sin(b), z+r*sin(a)))
+        grain = noise.fractal(p*.84, 1., 2.2, 4)
+        bed = p.z + .13*p.x + .08*sin(p.y*3)
+        cut = .21*sin(4.8*bed) + .065*sin(13*bed) + .29*grain
+        p.y += cut*sin(b)
+        p.x += cut*cos(a)*cos(b)
+        p.z += .25*grain + .36*sin(7*a)
+        row.append(p)
+    return row
 
-rng = Random(8307)
-columns = []
-for row in range(4):
-    for col in range(9):
-        x = (col + .5 * (row % 2) - 4) * 1.29
-        y = (row - 1.5) * 1.15
-        height = max(.6, 2 + 3.8 * exp(-((x - .8) / 3.2) ** 2) + .55 * row + rng.uniform(-1, .8))
-        columns.append(basalt_prism(x, y, height))
-export("basalt-joints", columns)
+
+loft([arch_section(i/176) for i in range(177)])
+write("sandstone-window", True)
+
+for i in range(42):
+    x = rng.uniform(-9, 9)
+    y = .19*x + rng.uniform(-2.4, 2.4)
+    yaw = rng.uniform(-.7, .7)
+    lean = rng.uniform(.25, 1.3) * (-1 if i % 2 else 1)
+    h = rng.uniform(1.5, 3.5) + 3*exp(-((x+2)/4)**2)
+    w, d = rng.uniform(.62, 2.5), rng.uniform(.12, .46)
+    rows = []
+    for level, size in [(-.48, 1), (.45, 1), (.94, .81), (1, .67)]:
+        row = []
+        for across, depth in [(-1,-.6),(-.8,-1),(.76,-1),(1,.1),(.9,1),(-.84,1)]:
+            u = across*w*size + .32*level
+            v = depth*d*size + lean*level*h
+            row.append((x+u*cos(yaw)-v*sin(yaw), y+v*cos(yaw)+u*sin(yaw),
+                        h*level*(1+.14*across)+rng.uniform(-.035,.035)))
+        rows.append(row)
+    loft(rows)
+write("pressure-ice")
+
+for j in range(5):
+    for i in range(11):
+        x, y = (i-5+.5*(j%2))*1.18, (j-2)*1.03
+        h = .8 + 4.8*exp(-((x-1.7)/3.4)**2) + j*.38 + rng.uniform(-.6,.6)
+        tilt = rng.uniform(-.12,.02)
+        rim = [(tau*k/6+.52, rng.uniform(.59,.74), rng.uniform(-.16,.16)) for k in range(6)]
+        loft([[(x+r*scale*cos(a)+z*tilt, y+r*scale*sin(a)-.06*z, z+chip)
+               for a,r,chip in rim]
+              for z,scale in [(-1.2,1.09),(.48*h,1),(.5*h,.93),(.52*h,1),
+                              (h-.12,.97),(h,.79)]])
+write("basalt-joints")
