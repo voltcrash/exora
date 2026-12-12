@@ -1,3 +1,4 @@
+import { globeGeometry } from "./globe-geometry.ts";
 import { addLimb } from "./limb.ts";
 import type { ExoplanetProfile } from "@exora/contracts";
 import type { WorldRecipe, Rgb } from "@exora/worldgen";
@@ -9,11 +10,11 @@ import {
   Group,
   Mesh,
   ShaderMaterial,
-  SphereGeometry,
   Texture,
   Vector3,
 } from "three";
 import vertexShader from "./globe.vert?raw";
+import terrainVertexShader from "./terrain-globe.vert?raw";
 import fragmentShader from "./globe.frag?raw";
 import { createSolarGlobe } from "./solar-planet-models.ts";
 
@@ -43,7 +44,13 @@ export function createPlanetGlobe(
         ? recipe.cloudBands
         : recipe.atmosphereBands;
   const material = new ShaderMaterial({
-    vertexShader,
+    vertexShader:
+      rocky &&
+      segments >= 48 &&
+      identity?.surfaceStatus !== "modeled" &&
+      identity?.surfaceStatus !== "unresolved"
+        ? terrainVertexShader
+        : vertexShader,
     fragmentShader,
     uniforms: {
       strata: { value: strata },
@@ -91,11 +98,7 @@ export function createPlanetGlobe(
       time: { value: 0 },
     },
   });
-  const geometry = new SphereGeometry(
-    recipe.radiusSceneUnits,
-    segments,
-    Math.max(8, Math.ceil(segments / 2)),
-  );
+  const geometry = globeGeometry(recipe.radiusSceneUnits, segments);
   const body = new Mesh(geometry, material);
   const axes = identity?.dimensionsKilometers;
   if (axes) {
