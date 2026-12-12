@@ -19,21 +19,21 @@
     "SF Mono", Menlo, monospace;
 
   /* Ink on the void, brightest to faintest. */
-  --ink: #ecebe6;
-  --ink-2: #b3b6bc;
-  --ink-3: #9196a0;
-  --ink-4: #80858f;
+  --ink: #f5f8ff;
+  --ink-2: #c2cfdf;
+  --ink-3: #a3b4ca;
+  --ink-4: #91a3ba;
   --void: #000;
 
   /* Near-opaque surfaces keep moving scenes readable without per-frame background blur. */
-  --surface: rgb(16 17 20 / 94%);
-  --surface-solid: #101114;
+  --surface: rgb(9 18 31 / 94%);
+  --surface-solid: #080f1c;
   --surface-sunken: rgb(0 0 0 / 28%);
-  --fill: rgb(255 255 255 / 5%);
-  --fill-hover: rgb(255 255 255 / 9%);
+  --fill: rgb(150 193 238 / 8%);
+  --fill-hover: rgb(162 196 236 / 16%);
   --fill-active: rgb(255 255 255 / 13%);
-  --hairline: rgb(255 255 255 / 9%);
-  --hairline-strong: rgb(255 255 255 / 17%);
+  --hairline: rgb(162 196 236 / 16%);
+  --hairline-strong: rgb(180 213 249 / 27%);
   --scrim: rgb(0 0 0 / 62%);
 
   /* The local star's light. Defaults to a G dwarf like the Sun. */
@@ -78,8 +78,8 @@
   --space-12: 48px;
 
   --radius-xs: 6px;
-  --radius-sm: 10px;
-  --radius-md: 14px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
   --radius-lg: 20px;
   --radius-pill: 999px;
 
