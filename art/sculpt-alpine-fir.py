@@ -9,12 +9,13 @@ import numpy as np
 
 
 rng = Random(2819)
-size = 384
+size = 768
 atlas = np.zeros((size, size, 4), dtype=np.float32)
 atlas[:, :, :3] = (.17, .25, .135)
 
 
 def stroke(a, b, radius, pigment):
+    radius *= size / 384
     x, y = np.array(a) * size
     dx, dy = (np.array(b) - a) * size
     left, right = max(0, int(min(x, x + dx) - radius - 1)), min(size, int(max(x, x + dx) + radius + 2))
@@ -53,7 +54,7 @@ for i in range(17):
         fork = start*.47+tip*.53
         spray(fork, fork+np.array((side*.054,.096)), .024,1.35)
 spray(np.array((.5,.74)),(.5,.951),.062,1.54)
-atlas[:10, :10] = (.264, .175, .091, 1)
+atlas[:20, :20] = (.264, .175, .091, 1)
 
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete()
@@ -100,7 +101,7 @@ for j in range(21):
         sag = rng.uniform(.34,.66) - level*.68
         roll = rng.uniform(-.43,.43)
         rows = []
-        for t in (0,.53,1):
+        for t in (0,.34,.68,1):
             along = t*reach
             row = []
             for side in (-1,0,1):
