@@ -232,7 +232,11 @@ Regenerate the models and portraits with
 `blender -b --python-exit-code 1 -P art/model-solar-planets.py -- /path/to/source-cache`.
 The script downloads the NASA GLBs into the cache and reads only image bytes.
 Earth, Jupiter and Saturn use 4096-wide color maps. Earth and Mars also carry
-the source normal maps for directional surface relief. NASA's
+the source normal maps for directional surface relief.
+
+The mobile exports `models/planets/earth-mobile.glb`, `models/planets/jupiter-mobile.glb`
+and `models/planets/saturn-mobile.glb` use the same NASA sources at 2048 pixels wide
+and omit the extra 4K relief texture on Earth. NASA's
 [media usage guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/) apply.
 
 ## Original Blender surface fields

@@ -70,7 +70,7 @@ def maps(name):
         bpy.data.images.remove(texture)
 
 
-def surface(label, path, small):
+def surface(label, path, variant):
     mesh = bpy.data.meshes.new(label)
     obj = bpy.data.objects.new(label, mesh)
     bpy.context.collection.objects.link(obj)
@@ -82,15 +82,16 @@ def surface(label, path, small):
     shader.inputs["Specular IOR Level"].default_value = 0
     tex = tree.nodes.new("ShaderNodeTexImage")
     tex.image = bpy.data.images.load(str(path))
-    if small:
+    if variant:
         w, h = tex.image.size
-        tex.image.scale(512, round(h * 512 / w))
-        tex.image.filepath_raw = str(cache / ("overview-" + path.name))
+        limit = 512 if variant == "-small" else 2048
+        tex.image.scale(limit, round(h * limit / w))
+        tex.image.filepath_raw = str(cache / (("overview-" if variant == "-small" else "mobile-") + path.name))
         tex.image.save()
     tree.links.new(tex.outputs["Color"], shader.inputs["Base Color"])
     if label == "Rings":
         tree.links.new(tex.outputs["Alpha"], shader.inputs["Alpha"])
-    if not small and label == "Body" and path.stem in ("earth", "mars"):
+    if not variant and label == "Body" and path.stem in ("earth", "mars"):
         relief = tree.nodes.new("ShaderNodeTexImage")
         relief.image = bpy.data.images.load(str(cache / (path.stem + "-normal.jpg")))
         relief.image.colorspace_settings.name = "Non-Color"
@@ -149,7 +150,7 @@ def cube_patch(side):
 
 def longitude(u, v):
     a, b = tau * (u - .5), pi * (v - .5)
-    return (sin(a)*cos(b), -cos(a)*cos(b), sin(b)), (u, v)
+    return (sin(a)*cos(b), -cos(a)*cos(b), sin(b)), (u, (1 + sin(b)) / 2)
 
 
 def annulus(u, v):
@@ -159,18 +160,19 @@ def annulus(u, v):
 
 for index, (name, polar, tilt, turn) in enumerate(planets):
     maps(name)
-    for small in (True, False):
+    variants = ("-small", "-mobile", "") if name in ("earth", "saturn", "jupiter") else ("-small", "")
+    for variant in variants:
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        body = surface("Body", cache / f"{name}.jpg", small)
-        n = 8 if small else 72
+        body = surface("Body", cache / f"{name}.jpg", variant)
+        n = {"-small": 8, "-mobile": 40, "": 72}[variant]
         if name in ("venus", "uranus", "neptune"):
             patches = [(4*n, 2*n, longitude)]
         else:
             patches = [(n, n, cube_patch(i)) for i in range(6)]
         grid(body, patches, polar, radians(turn))
         if name == "saturn":
-            grid(surface("Rings", cache / "saturn.png", small), [(1, 8*n, annulus)])
-        path = models / (name + ("-small.glb" if small else ".glb"))
+            grid(surface("Rings", cache / "saturn.png", variant), [(1, 8*n, annulus)])
+        path = models / (name + variant + ".glb")
         bpy.ops.export_scene.gltf(filepath=str(path), export_image_format="AUTO")
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
