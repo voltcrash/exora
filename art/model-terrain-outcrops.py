@@ -1,60 +1,54 @@
-"""Sculpt and export low-poly outcrops with Blender for surface instancing."""
-from math import sin
+"""Turn irregular cross sections into five instanced mineral forms."""
+from math import cos, sin, tau
 from pathlib import Path
-
+from random import Random
 import bpy
-from mathutils import Vector, noise
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+rng = Random(4783)
+material = bpy.data.materials.new("Stratified mineral")
+tree = material.node_tree
+paint = tree.nodes.new("ShaderNodeVertexColor")
+paint.layer_name = "Mineral"
+shader = tree.nodes.get("Principled BSDF")
+tree.links.new(paint.outputs["Color"], shader.inputs["Base Color"])
+shader.inputs["Roughness"].default_value = .87
+
+
+def stone(name, sides, aspect, lean, profile):
+    vertices, faces, colors = [], [], []
+    rim = [(tau*i/sides + rng.uniform(-.09,.09), rng.uniform(.77,1.16),
+            rng.uniform(-.11,.11)) for i in range(sides)]
+    for j, (z, width, tone) in enumerate(profile):
+        for i, (angle, radius, fault) in enumerate(rim):
+            r = width*radius*rng.uniform(.93,1.07)
+            x, y = r*cos(angle), aspect*r*sin(angle)
+            vertices.append((x+z*lean, y+.09*z, z+fault+.13*x-.075*y))
+            shade = tone*rng.uniform(.86,1.08)
+            colors.append((shade, shade, shade, 1))
+            if j:
+                a, b = j*sides+i, j*sides+(i+1)%sides
+                faces.append((a-sides,b-sides,b,a))
+    top = len(vertices)
+    faces.extend([tuple(reversed(range(sides))), tuple(range(top-sides,top))])
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(vertices, [], faces)
+    mesh.materials.append(material)
+    pigment = mesh.color_attributes.new(name="Mineral", type="BYTE_COLOR", domain="POINT")
+    for i, color in enumerate(colors):
+        pigment.data[i].color = color
+    if name in ("Boulder","Pebble"):
+        for polygon in mesh.polygons:
+            polygon.use_smooth = True
+    mesh.update()
+    bpy.context.collection.objects.link(bpy.data.objects.new(name,mesh))
+
+
+stone("Boulder", 13, .82, -.18, [(-.52,.65,.38),(-.08,1,.56),(.33,.94,.76),(.64,.72,.83),(.79,.36,.92)])
+stone("Slab", 9, .7, .35, [(-.34,.91,.34),(.04,1,.63),(.12,.89,.44),(.18,1,.79),(.32,.86,.94)])
+stone("Spire", 7, .78, -.24, [(-.56,.64,.41),(.25,.59,.67),(.83,.36,.54),(1.23,.32,.81),(1.62,.12,.91)])
+stone("IceShard", 6, 1.14, .31, [(-.64,.47,.55),(.22,.48,.78),(1.06,.34,.91),(1.5,.07,1)])
+stone("Pebble", 6, .65, .06, [(-.33,.7,.44),(.09,1,.73),(.44,.52,.85)])
 
 output = Path(__file__).resolve().parents[1] / "apps/website/public/models/terrain-outcrops.glb"
-bpy.ops.object.select_all(action="SELECT")
-bpy.ops.object.delete()
-
-material = bpy.data.materials.new("Unpainted mineral")
-nodes = material.node_tree.nodes
-shader = nodes.get("Principled BSDF")
-shader.inputs["Roughness"].default_value = 0.91
-pigment = nodes.new("ShaderNodeVertexColor")
-pigment.layer_name = "Mineral"
-material.node_tree.links.new(pigment.outputs["Color"], shader.inputs["Base Color"])
-
-
-def sculpt(name, axes, seed, subdivision, cuts, layered):
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=subdivision)
-    rock = bpy.context.object
-    rock.name = name
-    rock.data.materials.append(material)
-    paint = rock.data.color_attributes.new(name="Mineral", type="BYTE_COLOR", domain="POINT")
-    offset = Vector((seed * 0.71, -seed * 0.31, seed * 0.37))
-    planes = [(Vector(normal).normalized(), height) for normal, height in cuts]
-    for index, vertex in enumerate(rock.data.vertices):
-        p = vertex.co.normalized()
-        broad = noise.fractal(p * 2.3 + offset, 1.0, 2.1, 3)
-        fine = noise.noise(p * 12 + offset)
-        q = p * (1 + 0.26 * broad + 0.075 * fine)
-        for normal, height in planes:
-            q -= normal * max(0, q.dot(normal) - height)
-        layer = sin((q.z + 0.3 * q.x - 0.12 * q.y + 0.075 * fine) * 37)
-        q.z += layered * layer * 0.045
-        vertex.co = Vector((q.x * axes[0], q.y * axes[1], (q.z + 0.32) * axes[2]))
-        gray = min(1, max(0.25, 0.73 + 0.24 * broad + 0.13 * fine + 0.1 * layered * layer))
-        paint.data[index].color = (gray, gray, gray, 1)
-    for face in rock.data.polygons:
-        face.use_smooth = name == "Boulder"
-    rock.data.update()
-
-
-sculpt("Boulder", (1, 0.74, 0.76), 25, 4,
-       [((0.9, 0.3, 0.1), 0.69), ((-0.4, 0.68, 0.64), 0.77)], 0.4)
-sculpt("Slab", (1.11, 0.81, 0.41), 57, 3,
-       [((0.25, -0.12, 1), 0.56), ((-0.65, 0.45, 0.22), 0.69)], 1)
-sculpt("Spire", (0.64, 0.49, 1.44), 128, 3,
-       [((1, 0.3, 0.4), 0.45), ((-0.9, 0.1, 0.15), 0.58), ((0.1, -1, 0.25), 0.57)], 0.7)
-sculpt("IceShard", (0.48, 0.62, 1.32), 209, 3,
-       [((0.88, 0.2, 0.31), 0.38), ((-0.56, 0.82, -0.1), 0.39), ((0.2, -0.87, 0.16), 0.36)], 0.18)
-
-sculpt("Pebble", (1, 0.72, 0.53), 93, 2,
-       [((0.27, -0.54, 0.71), 0.73)], 0.4)
-
-bpy.ops.export_scene.gltf(
-    filepath=str(output), export_format="GLB", export_texcoords=False, export_animations=False
-)
+bpy.ops.export_scene.gltf(filepath=str(output), export_texcoords=False, export_animations=False)
