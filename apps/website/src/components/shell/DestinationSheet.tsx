@@ -88,7 +88,7 @@ export const DestinationSheet = ({
     const header = scroller.querySelector("[data-sheet-grip]");
     if (header) observer.observe(header);
     return () => observer.disconnect();
-  }, [children]);
+  }, []);
 
   useEffect(() => {
     if (snap === "peek") scrollRef.current?.scrollTo({ top: 0 });
