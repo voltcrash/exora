@@ -14,7 +14,7 @@ def build(name, seed, tint, count):
     rng = Random(seed)
     basins = [(Vector([rng.gauss(0,1) for _ in range(3)]).normalized(),
                rng.uniform(.09,.34)) for _ in range(count)]
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4 if name == "ice-fragment" else 5)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=5)
     obj = bpy.context.object
     obj.name = name
     mesh = obj.data
@@ -40,7 +40,9 @@ def build(name, seed, tint, count):
         else:
             shape = Vector((x,.77*y,.68*z))
             shape *= 1.14-.22*abs(z)+.045*sin(5*y)
-        displacement = .19*fold + .024*grain
+        talus = abs(noise.noise(q*4.6))
+        displacement = .19*fold + .024*grain + .038*talus
+        shade += .25*talus
         for axis, size in basins:
             d = (p-axis).length / size
             if d > 1.55:
@@ -52,7 +54,7 @@ def build(name, seed, tint, count):
         v.co = shape*(1+displacement)
         colors.data[v.index].color = (*[channel*max(.21,shade) for channel in tint],1)
     for face in mesh.polygons:
-        face.use_smooth = name != "ice-fragment"
+        face.use_smooth = True
     mat = bpy.data.materials.new("Deposit")
     shader = mat.node_tree.nodes.get("Principled BSDF")
     shader.inputs["Roughness"].default_value = .89
