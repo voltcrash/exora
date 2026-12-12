@@ -1,65 +1,69 @@
-"""In a fresh Blender file, run this script with runpy.run_path in the Python Console."""
-from math import exp
+"""Build a contact binary, a cratered asteroid and a fractured ice body."""
+from math import exp, sin
 from pathlib import Path
 from random import Random
 
 import bpy
 from mathutils import Vector, noise
 
-output = Path(__file__).resolve().parents[1] / "apps/website/public/models"
-output.mkdir(parents=True, exist_ok=True)
-scene = bpy.data.scenes.new("Exora minor bodies")
-bpy.context.window.scene = scene
+out = Path(__file__).resolve().parents[1] / "apps/website/public/models"
 
 
-def sculpt(name, axes, seed, palette, crater_count, neck_depth):
+def build(name, seed, tint, count):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
     rng = Random(seed)
-    offset = Vector([rng.uniform(-10, 10) for _ in range(3)])
-    craters = []
-    for _ in range(crater_count):
-        axis = Vector([rng.gauss(0, 1) for _ in range(3)]).normalized()
-        craters.append((axis, rng.uniform(.05, .26)))
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=5)
-    body = bpy.context.object
-    body.name = "Exora " + name
-    mesh = body.data
-    mesh.name = name + " relief"
-    pigment = mesh.color_attributes.new(name="Minerals", type="BYTE_COLOR", domain="POINT")
-    for vertex in mesh.vertices:
-        p = vertex.co.normalized()
-        broad = noise.fractal(p * 1.8 + offset, 1.0, 2.05, 4)
-        grain = noise.noise(p * 19 + offset)
-        relief = 1 + .22 * broad + .018 * grain - neck_depth * exp(-20 * (p.x + .08) ** 2)
-        ejecta = 0
-        for axis, width in craters:
-            if p.dot(axis) < 1 - 1.3 * width * width:
+    basins = [(Vector([rng.gauss(0,1) for _ in range(3)]).normalized(),
+               rng.uniform(.09,.34)) for _ in range(count)]
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4 if name == "ice-fragment" else 5)
+    obj = bpy.context.object
+    obj.name = name
+    mesh = obj.data
+    colors = mesh.color_attributes.new(name="Rock", type="BYTE_COLOR", domain="POINT")
+    for v in mesh.vertices:
+        p = v.co.normalized()
+        x,y,z = p
+        q = p*2.5 + Vector((seed*.013, .85, -6.1))
+        fold = noise.fractal(q, .95, 2.17, 4)
+        seams = abs(sin(7*z + 3*x + 2*fold))
+        grain = noise.noise(q*8)
+        shade = .82+.32*fold+.15*grain
+        if name == "comet-nucleus":
+            waist = exp(-13*(x-.16)**2)
+            radius = (1-.59*waist)*(1-.22*x)
+            shape = Vector((1.38*x,.79*y*radius,.72*z*radius+.29*x*x+.12*x))
+            shade += .42*waist
+        elif name == "ice-fragment":
+            shape = Vector((.86*x,1.19*y,.67*z+.13*y))
+            crack = exp(-55*seams**2)
+            shape *= 1-.064*crack
+            shade += .19*seams-.45*crack
+        else:
+            shape = Vector((x,.77*y,.68*z))
+            shape *= 1.14-.22*abs(z)+.045*sin(5*y)
+        displacement = .19*fold + .024*grain
+        for axis, size in basins:
+            d = (p-axis).length / size
+            if d > 1.55:
                 continue
-            distance = (p - axis).length / width
-            relief += width * (.14 * exp(-39 * (distance - .92) ** 2)
-                               - .40 * max(0, 1 - distance * distance) ** 2)
-            ejecta += .22 * exp(-26 * (distance - 1.06) ** 2)
-        vertex.co = Vector([p[i] * axes[i] * relief for i in range(3)])
-        shade = max(.4, min(1.65, .82 + .38 * broad + .14 * grain + ejecta))
-        pigment.data[vertex.index].color = (*[c * shade for c in palette], 1)
-    for polygon in mesh.polygons:
-        polygon.use_smooth = True
+            lip = exp(-32*(d-1)**2)
+            floor = max(0,1-d*d)
+            displacement += size*(.19*lip-.46*floor)
+            shade += .31*lip-.32*floor
+        v.co = shape*(1+displacement)
+        colors.data[v.index].color = (*[channel*max(.21,shade) for channel in tint],1)
+    for face in mesh.polygons:
+        face.use_smooth = name != "ice-fragment"
+    mat = bpy.data.materials.new("Deposit")
+    shader = mat.node_tree.nodes.get("Principled BSDF")
+    shader.inputs["Roughness"].default_value = .89
+    pigment = mat.node_tree.nodes.new("ShaderNodeVertexColor")
+    pigment.layer_name = colors.name
+    mat.node_tree.links.new(pigment.outputs["Color"],shader.inputs["Base Color"])
+    mesh.materials.append(mat)
     mesh.update()
-    material = bpy.data.materials.new(name + " regolith")
-    material.use_backface_culling = True
-    material.use_nodes = True
-    shader = material.node_tree.nodes.get("Principled BSDF")
-    shader.inputs["Roughness"].default_value = .93
-    paint = material.node_tree.nodes.new("ShaderNodeVertexColor")
-    paint.layer_name = pigment.name
-    material.node_tree.links.new(paint.outputs["Color"], shader.inputs["Base Color"])
-    mesh.materials.append(material)
-    bpy.ops.export_scene.gltf(filepath=str(output / (name + ".glb")), export_format="GLB",
-                              use_selection=True, use_active_scene=True, export_texcoords=False, export_animations=False)
-    return body
+    bpy.ops.export_scene.gltf(filepath=str(out / (name+".glb")), export_texcoords=False, export_animations=False)
 
 
-silicate = sculpt("impact-fragment", (1, .76, .67), 841, (.32, .24, .18), 52, 0)
-nucleus = sculpt("comet-nucleus", (1.28, .74, .68), 1803, (.12, .105, .09), 19, .43)
-ice = sculpt("ice-fragment", (.83, 1.12, .74), 3001, (.39, .52, .59), 29, .04)
-for index, body in enumerate([silicate, nucleus, ice]):
-    body.location.x = (index - 1) * 3
+build("impact-fragment", 539, (.39,.3,.23), 43)
+build("comet-nucleus", 912, (.16,.14,.13), 16)
+build("ice-fragment", 641, (.4,.58,.71), 9)
