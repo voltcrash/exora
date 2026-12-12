@@ -1,3 +1,4 @@
+import { globeGeometry } from "./globe-geometry.ts";
 import {
   AdditiveBlending,
   AmbientLight,
@@ -14,7 +15,6 @@ import {
   Object3D,
   Points,
   ShaderMaterial,
-  SphereGeometry,
   Vector3,
   type Material,
 } from "three";
@@ -61,10 +61,7 @@ export async function createSolarRegionWorld(
     }`,
     }),
   );
-  root.add(
-    grains,
-    new Mesh(new SphereGeometry(0.19, 24, 16), new MeshBasicMaterial({ color: 0xffdb9b })),
-  );
+  root.add(grains, new Mesh(globeGeometry(0.19, 24), new MeshBasicMaterial({ color: 0xffdb9b })));
   const guides = region.kind === "belt" ? [4, 12] : region.kind === "trojan-clouds" ? [8] : [];
   for (const r of guides) {
     const vertices = Array.from(
@@ -84,7 +81,7 @@ export async function createSolarRegionWorld(
       ? [9.2]
       : []) {
     const shell = new Mesh(
-      new SphereGeometry(r, 40, 24),
+      globeGeometry(r, 40),
       new MeshBasicMaterial({
         color: tint,
         wireframe: true,

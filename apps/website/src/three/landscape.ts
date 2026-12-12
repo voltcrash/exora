@@ -1,3 +1,4 @@
+import { globeGeometry } from "./globe-geometry.ts";
 import { wheelTracks } from "./tracks.ts";
 import type { ExoplanetProfile } from "@exora/contracts";
 import type { Rgb, WorldRecipe } from "@exora/worldgen";
@@ -17,7 +18,6 @@ import {
   RepeatWrapping,
   ShaderMaterial,
   TextureLoader,
-  SphereGeometry,
   SRGBColorSpace,
   Vector2,
   Vector3,
@@ -152,7 +152,7 @@ export function createLandscape(
   const billows = cloudDeck ? new TextureLoader().load("/textures/fields/billows.png") : null;
   if (billows) billows.wrapS = billows.wrapT = RepeatWrapping;
   const sky = new Mesh(
-    new SphereGeometry(760, 40, 28),
+    globeGeometry(760, 40),
     new ShaderMaterial({
       side: BackSide,
       defines: cloudHeights ? { CLOUD_STEPS: constrained ? 16 : 26 } : {},
@@ -182,10 +182,9 @@ export function createLandscape(
     }),
   );
   const star = new Mesh(
-    new SphereGeometry(
+    globeGeometry(
       Math.max(0.65, Math.min(26, sunDistance * Math.tan(recipe.star.apparentRadiusRadians))),
       32,
-      20,
     ),
     new MeshBasicMaterial({ color: sunTint.clone().lerp(new Color(1, 1, 1), 0.25) }),
   );
