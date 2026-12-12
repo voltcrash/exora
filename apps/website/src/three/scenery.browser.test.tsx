@@ -16,8 +16,18 @@ test.each([
   const bounds = new Box3().setFromObject(scene);
   expect(bounds.containsPoint(new Vector3())).toBe(true);
   if (name === "terrain-outcrops") {
-    for (const form of ["Slab", "Boulder", "IceShard", "Spire", "Pebble"])
-      expect(scene.getObjectByName(form)).toBeInstanceOf(Mesh);
+    for (const [form, minimum] of Object.entries({
+      Slab: 320,
+      Boulder: 1280,
+      IceShard: 320,
+      Spire: 320,
+      Pebble: 80,
+    })) {
+      const rock = scene.getObjectByName(form);
+      expect(rock).toBeInstanceOf(Mesh);
+      if (rock instanceof Mesh)
+        expect(rock.geometry.index.count / 3).toBeGreaterThanOrEqual(minimum);
+    }
   } else expect(scene.children).toHaveLength(1);
   if (name === "sandstone-window") {
     const ray = new Raycaster(new Vector3(0, 1.7, 10), new Vector3(0, 0, -1));
