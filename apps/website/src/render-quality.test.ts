@@ -11,7 +11,7 @@ test("keeps the high-detail profile on capable desktops", () => {
 
   expect(profile.tier).toBe("desktop");
   expect(profile.starCount).toBe(2_400);
-  expect(profile.planetSegments).toBe(96);
+  expect(profile.planetSegments).toBe(240);
   expect(profile.surfaceMicrodetail).toBe(true);
 });
 
@@ -31,9 +31,9 @@ test("caps a HiDPI desktop at a stable initial render density", () => {
     pixelRatio: 3,
   });
 
-  expect(retina.hardwareScalingLevel).toBe(0.8);
+  expect(retina.hardwareScalingLevel).toBe(0.6);
   expect(standard.hardwareScalingLevel).toBe(1);
-  expect(dense.hardwareScalingLevel).toBe(0.8);
+  expect(dense.hardwareScalingLevel).toBe(0.6);
 });
 
 test("never derives a non-finite scaling level from a bogus pixel ratio", () => {

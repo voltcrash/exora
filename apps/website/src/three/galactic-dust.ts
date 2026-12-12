@@ -1,3 +1,4 @@
+import { globeGeometry } from "./globe-geometry.ts";
 import {
   AdditiveBlending,
   BackSide,
@@ -7,7 +8,6 @@ import {
   RedFormat,
   RepeatWrapping,
   ShaderMaterial,
-  SphereGeometry,
 } from "three";
 
 // Illustrative dust follows the galactic plane in the catalog's X, Z, Y axis order.
@@ -22,7 +22,7 @@ export function createGalacticDust() {
   noise.magFilter = noise.minFilter = LinearFilter;
   noise.wrapS = noise.wrapT = RepeatWrapping;
   noise.needsUpdate = true;
-  const geometry = new SphereGeometry(1, 32, 16);
+  const geometry = globeGeometry(1, 32);
   const material = new ShaderMaterial({
     uniforms: { grain: { value: noise } },
     side: BackSide,

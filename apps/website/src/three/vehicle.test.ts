@@ -23,3 +23,12 @@ test.each([false, true])(
     vehicle.dispose();
   },
 );
+
+test.each([true, false])("craft geometry matches the drive mode (airborne %s)", (airborne) => {
+  const vehicle = createVehicle(airborne);
+  const count = (name: string) => vehicle.root.getObjectsByProperty("name", name).length;
+  expect(count("Wheel")).toBe(airborne ? 0 : 6);
+  expect(count("Wing")).toBe(airborne ? 2 : 0);
+  expect(count(airborne ? "Skimmer" : "Crawler")).toBe(1);
+  vehicle.dispose();
+});

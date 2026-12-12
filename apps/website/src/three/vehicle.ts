@@ -9,20 +9,56 @@ import {
   Object3D,
   Vector3,
   type Material,
-  type BufferGeometry,
+  BufferGeometry,
+  Float32BufferAttribute,
+  TorusGeometry,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { topSpeed, type Course, type DriveState } from "../drive.ts";
+
+type Section = [z: number, center: number, width: number, height: number];
+
+function hull(sections: Section[]) {
+  const geometry = new BufferGeometry();
+  const positions: number[] = [],
+    indices: number[] = [];
+  const profile = [
+    [-0.66, -1],
+    [0.66, -1],
+    [1, -0.4],
+    [1, 0.36],
+    [0.58, 1],
+    [-0.58, 1],
+    [-1, 0.36],
+    [-1, -0.4],
+  ] as const;
+  for (const [j, [z, y, width, height]] of sections.entries()) {
+    for (const [i, [u, v]] of profile.entries()) {
+      positions.push(u * width, y + v * height, z);
+      if (j) {
+        const a = (j - 1) * 8 + i,
+          b = (j - 1) * 8 + ((i + 1) % 8);
+        indices.push(a, b, b + 8, a, b + 8, a + 8);
+      }
+    }
+  }
+  const last = 8 * (sections.length - 1);
+  for (let i = 1; i < 7; i++) indices.push(0, i + 1, i, last, last + i, last + i + 1);
+  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
 
 export function createVehicle(airborne: boolean) {
   const root = new Group();
   const chassis = new Group();
   root.add(chassis);
-  const paint = new MeshStandardMaterial({ color: 0xe1ddd0, roughness: 0.51, metalness: 0.22 });
-  const trim = new MeshStandardMaterial({ color: 0xf58b30, roughness: 0.44, metalness: 0.28 });
+  const paint = new MeshStandardMaterial({ color: 0xe9edf0, roughness: 0.51, metalness: 0.22 });
+  const trim = new MeshStandardMaterial({ color: 0xff6032, roughness: 0.44, metalness: 0.28 });
   const dark = new MeshStandardMaterial({ color: 0x252d37, roughness: 0.68, metalness: 0.38 });
   const rubber = new MeshStandardMaterial({ color: 0x131519, roughness: 0.86 });
-  const glass = new MeshStandardMaterial({ color: 0x123345, roughness: 0.16, metalness: 0.35 });
+  const glass = new MeshStandardMaterial({ color: 0x155369, roughness: 0.16, metalness: 0.35 });
   const lamp = new MeshBasicMaterial({ color: 0x94efff });
   const red = new MeshBasicMaterial({ color: 0xff4525 });
   const resources = new Set<Material | BufferGeometry>([
@@ -61,18 +97,61 @@ export function createVehicle(airborne: boolean) {
   ) {
     return part(chassis, new RoundedBoxGeometry(w, h, d, 1, r), material, x, y, z);
   }
-  panel(dark, 0, 0.57, 0, 1.58, 0.38, 3.04, 0.12);
-  panel(paint, 0, 0.85, 0, 1.8, 0.46, 3.15, 0.15);
-  panel(trim, 0, 1.04, 0, 1.82, 0.09, 2.88);
-  panel(glass, 0, 1.36, -0.39, 1.58, 0.72, 1.77, 0.26);
-  panel(paint, 0, 1.72, -0.32, 1.56, 0.12, 1.48, 0.06);
-  panel(dark, 0, 1.19, 1.01, 1.28, 0.32, 0.78, 0.08);
-  for (let i = -4; i <= 4; i++) panel(paint, i * 0.13, 1.36, 1.02, 0.045, 0.045, 0.61);
-  panel(dark, 0, 0.77, 1.58, 1.36, 0.25, 0.09);
-  panel(lamp, 0, 0.8, 1.635, 0.52, 0.035, 0.02);
-  panel(dark, -0.57, 1.83, 0.32, 0.064, 0.94, 0.064);
-  panel(paint, -0.57, 2.29, 0.32, 0.38, 0.18, 0.2);
-  panel(lamp, -0.57, 2.29, 0.21, 0.28, 0.06, 0.04);
+  const shell = part(
+    chassis,
+    hull(
+      airborne
+        ? [
+            [-2.54, 0.83, 0.08, 0.06],
+            [-1.24, 0.85, 0.66, 0.24],
+            [0.2, 0.82, 0.82, 0.39],
+            [1.62, 0.9, 0.42, 0.19],
+            [2.02, 1.05, 0.12, 0.07],
+          ]
+        : [
+            [-1.74, 0.82, 0.62, 0.15],
+            [-1.22, 0.79, 0.88, 0.36],
+            [0.87, 0.77, 0.89, 0.37],
+            [1.63, 0.86, 0.76, 0.21],
+          ],
+    ),
+    paint,
+    0,
+    0,
+    0,
+  );
+  shell.name = airborne ? "Skimmer" : "Crawler";
+  part(
+    chassis,
+    hull([
+      [-1.45, 1.06, 0.46, 0.05],
+      [-0.77, 1.33, 0.71, 0.42],
+      [0.08, 1.36, 0.69, 0.44],
+      [airborne ? 1.24 : 0.61, 1.11, 0.54, 0.08],
+    ]),
+    glass,
+    0,
+    0,
+    0,
+  );
+  panel(trim, 0, 1.78, -0.29, 0.84, 0.055, 0.8);
+  if (!airborne) {
+    panel(dark, 0, 0.56, 0, 1.36, 0.37, 2.97, 0.15);
+    panel(dark, 0, 1.18, 1.04, 1.32, 0.29, 0.86, 0.1);
+    for (let i = -3; i <= 3; i++) panel(paint, i * 0.16, 1.34, 1.04, 0.062, 0.045, 0.68);
+    panel(trim, 0, 0.84, 1.61, 1.41, 0.14, 0.12);
+    panel(dark, 0, 1.67, 0.81, 0.088, 0.87, 0.085);
+    panel(paint, 0, 2.1, 0.81, 0.55, 0.21, 0.24, 0.07);
+    for (const sign of [-1, 1])
+      part(
+        chassis,
+        new CylinderGeometry(0.072, 0.072, 0.05, 16),
+        lamp,
+        sign * 0.15,
+        2.1,
+        0.68,
+      ).rotation.x = Math.PI / 2;
+  }
   panel(dark, 0, 1.105, -1.09, 1.44, 0.17, 0.31);
   panel(dark, 0, 1.215, -1.165, 0.39, 0.078, 0.085, 0.016);
   const display = new InstancedMesh(new BoxGeometry(0.012, 0.024, 0.006), lamp, 21);
@@ -96,27 +175,51 @@ export function createVehicle(airborne: boolean) {
   }
   const wheels: { wheel: Group; x: number; z: number; arm: Mesh }[] = [];
   const tread = new BoxGeometry(0.4, 0.055, 0.082);
-  const tire = new CylinderGeometry(0.345, 0.345, 0.36, 28);
-  const hub = new CylinderGeometry(0.22, 0.22, 0.39, 20);
-  const cap = new CylinderGeometry(0.115, 0.115, 0.415, 16);
-  resources.add(tread);
+  const tire = new CylinderGeometry(0.338, 0.338, 0.34, 36);
+  const hub = new CylinderGeometry(0.242, 0.242, 0.365, 24);
+  const cap = new CylinderGeometry(0.093, 0.093, 0.42, 8);
+  for (const geometry of [tread, tire, hub, cap]) resources.add(geometry);
   const dummy = new Object3D();
   const instances: InstancedMesh[] = [display];
   for (const side of [-1, 1]) {
-    panel(paint, side * 0.79, 1.36, -0.18, 0.055, 0.66, 0.09);
-    panel(trim, side * 0.69, 0.84, 1.58, 0.32, 0.2, 0.1);
-    panel(red, side * 0.69, 0.84, 1.638, 0.23, 0.08, 0.024);
-    panel(lamp, side * 0.64, 0.86, -1.57, 0.33, 0.1, 0.04);
     if (airborne) {
-      panel(paint, side * 1.36, 0.75, 0.28, 1.5, 0.16, 1.15).rotation.y = -side * 0.32;
-      panel(trim, side * 1.95, 0.91, 0.59, 0.12, 0.48, 0.83).rotation.z = -side * 0.38;
-      panel(dark, side * 1.15, 0.64, 0.7, 0.55, 0.55, 1.85, 0.23);
-      panel(lamp, side * 1.15, 0.64, 1.62, 0.32, 0.28, 0.06);
+      const foil = part(
+        chassis,
+        hull([
+          [-1.12, 0.8, 0.15, 0.045],
+          [0.26, 0.82, 0.77, 0.14],
+          [0.9, 0.88, 0.98, 0.08],
+          [1.14, 0.9, 0.48, 0.036],
+        ]),
+        paint,
+        side * 1.27,
+        0,
+        0.13,
+      );
+      foil.rotation.y = side * 0.55;
+      foil.name = "Wing";
+      panel(trim, side * 2.42, 1.04, 0.69, 0.09, 0.51, 0.66).rotation.z = -side * 0.42;
+      const duct = part(
+        chassis,
+        new CylinderGeometry(0.28, 0.33, 1.73, 24),
+        dark,
+        side * 0.86,
+        0.8,
+        0.66,
+      );
+      duct.rotation.x = Math.PI / 2;
+      part(chassis, new TorusGeometry(0.235, 0.047, 8, 32), lamp, side * 0.86, 0.8, 1.538);
+      part(chassis, new TorusGeometry(0.315, 0.045, 8, 32), trim, side * 0.86, 0.8, -0.2);
       continue;
     }
+    panel(trim, side * 0.86, 0.93, -0.06, 0.09, 0.16, 2.58);
+    panel(red, side * 0.57, 0.87, 1.68, 0.22, 0.07, 0.026);
+    panel(lamp, side * 0.46, 0.84, -1.74, 0.26, 0.093, 0.036);
+    panel(dark, side * 0.73, 1.21, -0.3, 0.055, 0.43, 0.085);
     for (const z of [-1.12, 0, 1.12]) {
       const x = side * 1.01;
       const wheel = new Group();
+      wheel.name = "Wheel";
       root.add(wheel);
       for (const [geometry, material] of [
         [tire, rubber],
@@ -124,12 +227,14 @@ export function createVehicle(airborne: boolean) {
         [cap, trim],
       ] as const)
         part(wheel, geometry, material, 0, 0, 0).rotation.z = Math.PI / 2;
+      part(wheel, new TorusGeometry(0.194, 0.025, 6, 24), paint, side * 0.184, 0, 0).rotation.y =
+        Math.PI / 2;
       const grips = new InstancedMesh(tread, dark, 18);
       instances.push(grips);
       for (let i = 0; i < 18; i++) {
         const angle = (i * Math.PI) / 9;
         dummy.position.set(0, 0.341 * Math.cos(angle), 0.341 * Math.sin(angle));
-        dummy.rotation.set(angle, 0, i % 2 ? 0.09 : -0.09);
+        dummy.rotation.set(angle, 0, i % 2 ? 0.18 : -0.18);
         dummy.updateMatrix();
         grips.setMatrixAt(i, dummy.matrix);
       }

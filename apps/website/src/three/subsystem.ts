@@ -1,3 +1,4 @@
+import { globeGeometry } from "./globe-geometry.ts";
 import type { ExoplanetProfile } from "@exora/contracts";
 import { deriveWorldRecipe } from "@exora/worldgen";
 import {
@@ -13,7 +14,6 @@ import {
   MeshStandardMaterial,
   OctahedronGeometry,
   RingGeometry,
-  SphereGeometry,
   SRGBColorSpace,
   TorusGeometry,
   type Object3D,
@@ -119,7 +119,7 @@ export async function createSubsystemWorld(
     const body =
       globe?.root ??
       new Mesh(
-        new SphereGeometry(1, 18, 14),
+        globeGeometry(1, 18),
         new MeshStandardMaterial({ color: 0x838784, roughness: 0.98 }),
       );
     body.scale.setScalar(size / (recipe?.radiusSceneUnits ?? 1));
@@ -165,7 +165,7 @@ export async function createSubsystemWorld(
     const field = subsystem.magnetosphere;
     const day = 2.4 + Math.log10(1 + field.daysideRadiusInPrimaryRadii) * 2.1;
     const tail = day + 2 * Math.log10(1 + field.tailRadiusInPrimaryRadii);
-    const shell = layer(new SphereGeometry(1, 44, 24), 0x699fc6, 0.045, root);
+    const shell = layer(globeGeometry(1, 44), 0x699fc6, 0.045, root);
     shell.scale.set((day + tail) / 2, day * 0.7, day * 0.8);
     shell.position.x = (tail - day) / 2;
     shell.rotation.z = (field.axisTiltDegrees * Math.PI) / 180;

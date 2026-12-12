@@ -22,12 +22,14 @@ vec4 disk(vec3 p, vec3 direction) {
   float phi = atan(p.z,p.x) / 6.2831853 + .5;
   float u = phi + seed - elapsed * .17 / pow(r,1.5);
   vec3 gas = textureLod(diskMap,vec2(u,clamp((r-3.)/7.,0.,1.)),0.).rgb;
-  float temperature = min(1., pow(3./r,.75));
+  float spiral = 6.2831853*(2.*u + .86*log(r)) + 2.4*gas.g;
+  float shock = pow(.5+.5*cos(spiral),5.);
+  float temperature = clamp(pow(3./r,.75) + .09*shock,0.,1.);
   float velocity = dot(normalize(vec3(-p.z,0.,p.x)), -direction) / sqrt(max(2.*(r-1.),1.));
   float boost = sqrt(max(0.,1.-1./r)) / (1.-velocity);
   vec3 fire = mix(diskTint*.62,vec3(1.,.9,.72),temperature*temperature*.84);
-  float light = pow(boost,3.) * (.4+1.6*gas.r) * (.48+.7*gas.g) * (.85+.3*gas.b);
-  return vec4(fire * light * (.48+activity*1.6), zone*(.5+.38*gas.r));
+  float light = pow(boost,3.) * (.18+1.65*gas.r) * (.45+.76*gas.g) * (.71+.36*gas.b+.46*shock);
+  return vec4(fire * light * (.48+activity*1.6), zone*(.38+.43*gas.r+.14*shock));
 }
 void main() {
   vec3 v=normalize(entry-eye);

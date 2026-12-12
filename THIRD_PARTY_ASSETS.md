@@ -244,6 +244,10 @@ the longitude wraps and the poles converge. The channels have distinct uses.
 | `textures/fields/convection.png`  | Cloud density         | Zonal shear     | Turbulent filaments |
 | `textures/fields/photosphere.png` | Convection cells      | Active regions  | Bright plage        |
 
+Desktop close-ups use `textures/fields/2k/lithosphere.png`, `textures/fields/2k/convection.png`
+and `textures/fields/2k/photosphere.png`. The original 1024-wide maps stay available for
+mobile devices, previews and systems. The bake scripts produce the new 2048-wide maps.
+
 ## Ground materials
 
 Exora packs the tangent-space normals and luminance of these 1k Poly Haven scans in Blender
@@ -278,7 +282,7 @@ vertex pigment. Regenerate them with `art/model-terrain-outcrops.py` in Blender.
 `models/pressure-ice.glb` contains tilted ice plates. `models/basalt-joints.glb`
 contains fractured columns of cooled lava.
 
-The accretion disk uses an original 1024 × 256 Blender bake, `textures/fields/accretion.png`. The shader reads azimuth along the horizontal axis and disk radius along the vertical axis. Red controls filament density, green traces compression bands, and blue varies local emission. Regenerate the data with `art/bake-accretion.py` from Blender's Python Console.
+The accretion disk uses an original 2048 × 512 Blender bake, `textures/fields/2k/accretion.png`, with the original `textures/fields/accretion.png` for mobile. The shader reads azimuth along the horizontal axis and disk radius along the vertical axis. Red controls filament density, green traces compression bands, and blue varies local emission. Regenerate the data with `art/bake-accretion.py` from Blender's Python Console.
 
 The original cloud billows in `textures/fields/billows.png` store lobe height and horizontal gradients for gas and ice giants. Regenerate the tile with `art/bake-cloud-billows.py` in Blender.
 

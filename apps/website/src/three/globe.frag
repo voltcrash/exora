@@ -67,20 +67,21 @@ vec3 cloudDeck(vec3 p) {
   vec2 shearUv = vec2(uv.x + 0.074 * sin(zone + 2.5 * weather.g),
                        uv.y + warp * (weather.r - 0.5) * 0.039);
   vec3 shear = field(flow, shearUv).rgb;
-  float boundary = (shearUv.y - 0.5) * bands * 0.87;
-  boundary += 1.42 * sin(latitude * 15.0 + seed * 4.7) + 0.66 * sin(latitude * 35.0 - seed * 2.4);
-  float belt = 0.5 + 0.5 * sin(boundary);
-  float broad = 0.5 + 0.5 * sin(latitude * 25.0 - 0.8 + seed * 3.0);
-  float filaments = sin(boundary * 4.7 + shear.g * 6.0 + weather.r * 2.0);
-  float cloudHeight = 0.17 + 0.40 * belt + 0.18 * broad + 0.26 * shear.r + 0.10 * filaments;
-  cloudHeight = mix(0.55, cloudHeight, contrast);
-  vec3 belts = mix(lowColor, midColor, smoothstep(0.0, 0.54, cloudHeight));
-  belts = mix(belts, highColor, smoothstep(0.34, 0.87, cloudHeight));
-  float pole = smoothstep(0.25, 0.48, abs(latitude));
-  belts = mix(belts, mix(midColor, highColor, 0.27), pole * 0.55);
-  belts = mix(belts, stormColor, eyeMask * stormStrength * (0.64 + 0.36 * shear.b));
-  vec3 haze = mix(midColor, highColor, 0.28 + 0.17 * p.y);
-  return mix(belts, haze, veil) * (0.94 + 0.12 * shear.b);
+  float front = zone + 1.7 * (shear.r - .5) + 0.56 * sin(latitude*31. + seed*6.);
+  float belt = smoothstep(-.65,.72,sin(front));
+  float curl = sin(front*3. + 5.2*weather.g + 3.8*shear.g);
+  float cloudHeight = .18 + .34*belt + .31*shear.r + .17*weather.b;
+  cloudHeight += .086*curl + .06*sin(7.*front + 9.*shear.b);
+  cloudHeight = mix(.5, cloudHeight, contrast);
+  vec3 belts = mix(lowColor, midColor, smoothstep(.05,.58,cloudHeight));
+  belts = mix(belts, highColor, smoothstep(.41,.93,cloudHeight));
+  float polar = smoothstep(.3,.49,abs(latitude));
+  vec3 cap = mix(midColor,highColor,.17+.36*weather.r);
+  belts = mix(belts,cap,polar*.77);
+  float wall = smoothstep(.09,.45,eyeMask)*(1.-smoothstep(.45,.82,eyeMask));
+  belts = mix(belts,stormColor,eyeMask*stormStrength);
+  belts += wall*stormStrength*highColor*(.28+.35*shear.g);
+  return mix(belts,cap,veil)*(.86+.28*shear.b);
 }
 
 float impact(vec3 p, float frequency) {
@@ -121,11 +122,16 @@ void main() {
     vec3 weather = field(flow, vec2(uv.x + time * 0.0018, uv.y)).rgb;
     vec3 plate = field(strata, uv).rgb;
     float shore = water;
-    float land = water <= 0.0 ? 1.0 : smoothstep(shore - 0.008, shore + 0.008, plate.r);
-    float altitude = smoothstep(shore, 0.9, plate.r);
+    float reliefHeight = plate.r + .055*(plate.b-.5);
+    float ridge = 1. - abs(2.*plate.g-1.);
+    float fault = smoothstep(.78,.99,ridge)*smoothstep(.41,.8,plate.b);
+    float land = water <= 0.0 ? 1.0 : smoothstep(shore - 0.008, shore + 0.008, reliefHeight);
+    float altitude = smoothstep(shore, max(shore+.01,.9), reliefHeight);
     vec3 stone = mix(lowColor, midColor, clamp(plate.r * 1.15 + plate.b * 0.14, 0.0, 1.0));
     stone = mix(stone, highColor, altitude * (0.4 + plate.g * 0.6));
-    stone *= 0.72 + plate.g * 0.18 + plate.b * 0.30;
+    float terrace = sin(88.*reliefHeight + 4.*plate.b);
+    stone *= .62 + .27*ridge + .32*plate.b + .065*terrace;
+    stone = mix(stone,highColor,.23*fault*altitude);
     if (impacts > .05) {
       float pixel = max(length(dFdx(p)),length(dFdy(p)));
       float large = impact(p,4.75);
@@ -144,16 +150,20 @@ void main() {
       stone *= 1. + visibility * clamp(ray*.48,-.35,.39);
     }
     vec3 sea = waterColor * mix(0.42, 1.35, smoothstep(shore - 0.13, shore, plate.r));
+    float shelf = smoothstep(shore-.08,shore,reliefHeight);
+    sea = mix(sea,waterColor*1.8 + vec3(.02,.09,.08),shelf*.56);
     albedo = mix(sea, stone, land);
     float frost = smoothstep(0.99 - ice * 0.50, 1.05 - ice * 0.2, abs(p.y) + plate.g * 0.05);
     albedo = mix(albedo, vec3(0.74, 0.88, 0.94), frost * min(1.0, ice * 3.0));
     float cover = smoothstep(0.91 - cloud * 0.48, 1.0 - cloud * 0.39, weather.r + 0.09 * weather.b);
     albedo = mix(albedo, vec3(0.88, 0.90, 0.93), cover * min(cloud * 4.0, 1.0));
     specular = (1.0 - land) * (1.0 - cover) * pow(max(dot(n, normalize(eye + light)), 0.0), 60.0);
-    volcanic = vec3(1.6, 0.23, 0.025) * lava * pow(plate.g, 7.0) * land;
+    volcanic = vec3(1.6, 0.23, 0.025) * lava * (.55*fault + pow(plate.g, 8.0)) * land;
   }
   float scatter = pow(1.0 - mu, 3.8) * smoothstep(-0.35, 0.75, direct);
-  vec3 color = albedo * (vec3(0.015, 0.023, 0.038) + sunlight * day * 1.55)
+  float twilight = smoothstep(-.16,.12,direct)*(1.-smoothstep(.0,.26,direct));
+  vec3 color = albedo * (vec3(.011,.017,.032) + sunlight * day * 1.68)
+             + air * twilight * mix(airColor,sunlight,.46) * .105
              + specular * 0.42 * day * sunlight + volcanic + airColor * air * scatter;
   gl_FragColor = vec4(color, 1.0);
   #include <tonemapping_fragment>

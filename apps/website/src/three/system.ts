@@ -1,3 +1,4 @@
+import { globeGeometry } from "./globe-geometry.ts";
 import type { ExoplanetProfile } from "@exora/contracts";
 import { deriveHostStar, deriveWorldRecipe, hashObjectId } from "@exora/worldgen";
 import {
@@ -10,7 +11,6 @@ import {
   Mesh,
   MeshBasicMaterial,
   RingGeometry,
-  SphereGeometry,
   SRGBColorSpace,
   Vector3,
 } from "three";
@@ -59,7 +59,7 @@ export async function createSystemWorld(host: Observatory, options: SystemOption
     ? new Color().setRGB(...deriveHostStar(planets[0]).color, SRGBColorSpace)
     : new Color(0xfff8d9);
   const star = new Mesh(
-    new SphereGeometry(layout.hostRadiusSceneUnits, 48, 32),
+    globeGeometry(layout.hostRadiusSceneUnits, 48),
     new MeshBasicMaterial({ color }),
   );
   star.userData.select = options.onSelectHostStar;

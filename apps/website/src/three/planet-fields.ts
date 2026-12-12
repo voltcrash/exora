@@ -6,11 +6,13 @@ export async function loadPlanetFields(
   needsStrata = true,
   profiles: readonly ExoplanetProfile[] = [],
   overview = false,
+  highDetail = false,
 ) {
+  const folder = highDetail && !overview ? "/textures/fields/2k" : "/textures/fields";
   const loader = new TextureLoader();
   const [strata, flow, solar] = await Promise.allSettled([
-    needsStrata ? loader.loadAsync("/textures/fields/lithosphere.png") : null,
-    loader.loadAsync("/textures/fields/convection.png"),
+    needsStrata ? loader.loadAsync(`${folder}/lithosphere.png`) : null,
+    loader.loadAsync(`${folder}/convection.png`),
     loadSolarModels(profiles, overview),
   ]);
   if (strata.status === "rejected" || flow.status === "rejected" || solar.status === "rejected") {

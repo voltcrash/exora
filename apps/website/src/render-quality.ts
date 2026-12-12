@@ -49,7 +49,7 @@ export const deriveRenderQuality = ({
     return {
       tier: "mobile",
       starCount: 1_000,
-      planetSegments: 52,
+      planetSegments: 80,
       planetIcoSubdivisions: 12,
       ringTessellation: 80,
       systemBodySegments: 14,
@@ -70,7 +70,7 @@ export const deriveRenderQuality = ({
   return {
     tier: "desktop",
     starCount: 2_400,
-    planetSegments: 96,
+    planetSegments: 240,
     planetIcoSubdivisions: 18,
     ringTessellation: 128,
     systemBodySegments: 24,
@@ -81,8 +81,8 @@ export const deriveRenderQuality = ({
     surfaceColorDetail: true,
     surfaceMicrodetail: true,
     secondaryCloudDetail: true,
-    maxRenderScale: 1.25,
-    hardwareScalingLevel: scalingLevelForDisplay(pixelRatio, 1.25),
+    maxRenderScale: 1.67,
+    hardwareScalingLevel: scalingLevelForDisplay(pixelRatio, 1.67),
     maxHardwareScalingLevel: 1.65,
     xrFramebufferScaleFactor: 1,
   };
