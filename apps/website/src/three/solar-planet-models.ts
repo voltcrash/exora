@@ -43,9 +43,11 @@ export async function loadSolarModels(profiles: readonly ExoplanetProfile[], ove
       model.traverse((mesh) => {
         if (!(mesh instanceof Mesh) || !(mesh.material instanceof MeshStandardMaterial)) return;
         mesh.geometry.dispose();
-        const image = mesh.material.map?.image;
-        if (typeof ImageBitmap !== "undefined" && image instanceof ImageBitmap) image.close();
-        mesh.material.map?.dispose();
+        for (const texture of [mesh.material.map, mesh.material.normalMap]) {
+          const image = texture?.image;
+          if (typeof ImageBitmap !== "undefined" && image instanceof ImageBitmap) image.close();
+          texture?.dispose();
+        }
         mesh.material.dispose();
       });
     }
@@ -84,6 +86,7 @@ export function createSolarGlobe(recipe: WorldRecipe, model: Group, drawRings: b
     const material = new ShaderMaterial({
       uniforms: {
         albedo: { value: source.material.map },
+        relief: { value: source.material.normalMap },
         sun: direction,
         radius: { value: recipe.radiusSceneUnits },
       },
@@ -94,13 +97,25 @@ export function createSolarGlobe(recipe: WorldRecipe, model: Group, drawRings: b
           n = normalMatrix * normal;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
         }`,
+      defines: source.material.normalMap ? { MAPPED_RELIEF: 1 } : {},
       fragmentShader: `uniform sampler2D albedo;
+        uniform sampler2D relief;
         uniform vec3 sun; uniform float radius;
         varying vec2 coord;
         varying vec3 n; varying vec3 offset;
         void main() {
           vec4 pigment = texture2D(albedo, coord);
-          float incidence = dot(normalize(n), sun);
+          vec3 normal = normalize(n);
+          #ifdef MAPPED_RELIEF
+          vec3 dp1 = dFdx(offset), dp2 = dFdy(offset);
+          vec2 duv1 = dFdx(coord), duv2 = dFdy(coord);
+          vec3 a = cross(dp2,normal), b = cross(normal,dp1);
+          vec3 t = a*duv1.x+b*duv2.x, v = a*duv1.y+b*duv2.y;
+          float scale = inversesqrt(max(1.e-20,max(dot(t,t),dot(v,v))));
+          vec3 bump = texture2D(relief,coord).xyz*2.-1.;
+          normal = normalize(normal*bump.z + scale*(t*bump.x+v*bump.y));
+          #endif
+          float incidence = dot(normal, sun);
           float light = ${ring ? ".35 + .65 * abs(incidence)" : ".045 + .955 * max(incidence, 0.)"};
           ${
             ring
