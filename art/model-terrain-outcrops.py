@@ -19,6 +19,14 @@ def stone(name, sides, aspect, lean, profile):
     vertices, faces, colors = [], [], []
     rim = [(tau*i/sides + rng.uniform(-.09,.09), rng.uniform(.77,1.16),
             rng.uniform(-.11,.11)) for i in range(sides)]
+    if name != "Pebble":
+        chipped = []
+        for low, high in zip(profile,profile[1:]):
+            chipped.append(low)
+            if high[0]-low[0] > .22:
+                median = tuple((a+b)*.5 for a,b in zip(low,high))
+                chipped.append((median[0],median[1]*1.06,median[2]*.91))
+        profile = [*chipped,profile[-1]]
     for j, (z, width, tone) in enumerate(profile):
         for i, (angle, radius, fault) in enumerate(rim):
             r = width*radius*rng.uniform(.93,1.07)
@@ -44,8 +52,8 @@ def stone(name, sides, aspect, lean, profile):
     bpy.context.collection.objects.link(bpy.data.objects.new(name,mesh))
 
 
-stone("Boulder", 13, .82, -.18, [(-.52,.65,.38),(-.08,1,.56),(.33,.94,.76),(.64,.72,.83),(.79,.36,.92)])
-stone("Slab", 9, .7, .35, [(-.34,.91,.34),(.04,1,.63),(.12,.89,.44),(.18,1,.79),(.32,.86,.94)])
+stone("Boulder", 19, .82, -.18, [(-.52,.65,.38),(-.08,1,.56),(.33,.94,.76),(.64,.72,.83),(.79,.36,.92)])
+stone("Slab", 13, .7, .35, [(-.34,.91,.34),(.04,1,.63),(.12,.89,.44),(.18,1,.79),(.32,.86,.94)])
 stone("Spire", 7, .78, -.24, [(-.56,.64,.41),(.25,.59,.67),(.83,.36,.54),(1.23,.32,.81),(1.62,.12,.91)])
 stone("IceShard", 6, 1.14, .31, [(-.64,.47,.55),(.22,.48,.78),(1.06,.34,.91),(1.5,.07,1)])
 stone("Pebble", 6, .65, .06, [(-.33,.7,.44),(.09,1,.73),(.44,.52,.85)])
