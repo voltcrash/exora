@@ -27,14 +27,12 @@
 
 .identity-category::before {
   content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+  width: 26px;
+  height: 2px;
   background: var(--light);
   box-shadow: 0 0 10px var(--light-line);
 }
 
-/* The one loud thing on the screen: the name, set wide and light, the way it is printed on a chart. */
 .identity-name {
   --identity-name-fit: 1;
 
@@ -44,9 +42,9 @@
   color: var(--ink);
   font-size: calc(clamp(2.6rem, 4.7vw, 4.8rem) * var(--identity-name-fit));
   font-stretch: var(--wide);
-  font-weight: 300;
+  font-weight: 460;
   line-height: 0.98;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.045em;
   text-shadow: 0 2px 30px rgb(0 0 0 / 50%);
   text-wrap: balance;
 }
@@ -59,7 +57,7 @@
 .identity-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 0;
+  gap: 5px 8px;
   margin: 0;
   padding: 0;
   color: var(--ink-2);
@@ -70,13 +68,13 @@
 
 .identity-tags li {
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.identity-tags li + li::before {
-  content: "/";
-  margin: 0 8px;
-  color: var(--ink-4);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 3px 8px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xs);
+  background: rgb(10 21 34 / 78%);
+  font: 450 var(--text-2xs) var(--font-mono);
 }
 
 .identity-next {
@@ -106,15 +104,14 @@
   right: calc(var(--safe-right) + var(--edge));
   display: flex;
   flex-direction: column;
-  width: 312px;
+  width: 306px;
   max-height: calc(
     100dvh - var(--safe-top) - var(--safe-bottom) - 2 * var(--edge) - var(--control-height) -
       var(--space-4)
   );
   border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
-  background:
-    linear-gradient(135deg, rgb(var(--light-rgb)/0.055), transparent 50%), rgb(9 13 21/0.92);
+  background: linear-gradient(155deg, #132338eb, #060e1bf2);
   box-shadow:
     0 16px 54px #0003,
     inset 0 1px #ffffff09;
@@ -127,24 +124,25 @@
   display: grid;
   flex: none;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-5);
-  margin: var(--space-5);
+  gap: 0;
+  margin: var(--space-3) var(--space-4);
 }
 
 .metric {
   display: grid;
   gap: 4px;
   min-width: 0;
-  padding: 0;
+  padding: 10px 0;
+}
+.metric:nth-child(n + 3) {
+  border-top: 1px solid var(--hairline);
 }
 
 .metric dt {
   font-family: var(--font-mono);
-  overflow: hidden;
   color: var(--ink-3);
   font-size: var(--text-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .metric dd {
@@ -154,20 +152,21 @@
   min-width: 0;
   margin: 0;
   color: var(--ink);
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   font-variant-numeric: tabular-nums;
   font-weight: 400;
   letter-spacing: -0.01em;
   line-height: 1.1;
-  white-space: nowrap;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
 }
 
 .metric dd[data-length="long"] {
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
 }
 
 .metric dd[data-length="longest"] {
-  font-size: var(--text-md);
+  font-size: var(--text-base);
 }
 
 .metric small {
@@ -302,9 +301,8 @@
 
 .fact[data-tone] dt::before {
   content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+  width: 26px;
+  height: 2px;
   background: var(--tone, var(--ink-3));
 }
 
@@ -553,6 +551,8 @@ button.body:hover .body-go {
   }
   .metric dt {
     font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.065em;
   }
 }
 @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
@@ -648,5 +648,94 @@ button.body:hover .body-go {
 @media (prefers-reduced-motion: reduce) {
   .body-go {
     transition: none;
+  }
+}
+
+@media (min-width: 761px) {
+  .identity {
+    max-height: calc(100dvh - 112px - var(--safe-top) - var(--safe-bottom));
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding: 3px;
+  }
+  .panel {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .identity {
+    width: min(350px, 41vw);
+  }
+  .panel[data-expanded="false"] {
+    width: 225px;
+  }
+  .panel {
+    max-height: calc(
+      100dvh - var(--safe-top) - var(--safe-bottom) - var(--edge)*2 - var(--control-height) - 84px
+    );
+  }
+  .panel[data-expanded="false"] .metric dd {
+    font-size: var(--text-md);
+  }
+  .panel[data-expanded="false"] .metric {
+    padding-block: 7px;
+  }
+}
+@media (min-width: 761px) and (max-height: 550px) {
+  .panel[data-expanded="true"] .panel-drawer {
+    flex: none;
+  }
+  .panel[data-expanded="true"] .panel-body {
+    overflow: visible;
+  }
+  .panel[data-expanded="true"] .panel-bar {
+    position: sticky;
+    top: 0;
+    background: var(--surface-solid);
+    z-index: 1;
+  }
+  .identity-name {
+    font-size: calc(2rem * var(--identity-name-fit));
+  }
+}
+@media (max-width: 760px) {
+  .panel {
+    box-shadow: none;
+  }
+  .identity-head {
+    gap: 6px;
+  }
+  .identity-name {
+    font-weight: 500;
+  }
+  .identity-next {
+    grid-template-columns: repeat(auto-fit, minmax(min(142px, 100%), 1fr));
+  }
+}
+@media (max-width: 760px) and (max-height: 480px) {
+  [data-snap="peek"] .identity-category,
+  [data-snap="peek"] .identity-tags {
+    display: none;
+  }
+  [data-snap="peek"] .identity-name {
+    font-size: calc(1.6rem * var(--identity-name-fit));
+  }
+  [data-snap="peek"] .identity {
+    padding-top: 0;
+  }
+}
+.identity-next .next-link {
+  height: auto;
+  min-height: var(--control-height);
+  padding-block: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+@media (max-width: 760px) and (min-height: 481px) and (max-height: 640px) {
+  [data-snap="peek"] .identity-tags li:not(:first-child) {
+    display: none;
   }
 }
